@@ -1,0 +1,26 @@
+# /etc/systemd/system/jumakeup-api.service
+#
+# Mantém o FastAPI rodando o tempo todo (sobe no boot, reinicia se cair).
+# Depois de salvar:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now jumakeup-api
+#   sudo systemctl status jumakeup-api      (para ver se está rodando)
+#   sudo journalctl -u jumakeup-api -f      (para ver os logs ao vivo)
+#
+# Ajuste os caminhos e o User conforme onde você colocou o código.
+
+[Unit]
+Description=JuMakeup API (FastAPI)
+After=network.target postgresql.service
+
+[Service]
+User=jumakeup
+Group=jumakeup
+# Pasta onde está o código do back (onde fica o .env, lido automaticamente).
+WorkingDirectory=/var/www/jumakeup-api/backend
+ExecStart=/var/www/jumakeup-api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 3002 --workers 2
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

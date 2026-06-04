@@ -1,0 +1,4 @@
+# SPA fallback: qualquer rota serve o index.html (o roteamento é no front).
+# Necessário para o link /confirmar/<token> do e-mail e para /admin abrirem
+# quando acessados direto pela URL. (Netlify)
+/*    /index.html    200
