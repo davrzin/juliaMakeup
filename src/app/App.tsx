@@ -1,7 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { BrowserRouter, useLocation, useNavigate } from 'react-router';
 import { Menu, X } from 'lucide-react';
-import { ADMIN_SESSION_EXPIRED_EVENT, auth, type BookingStatus, type PaymentStatus } from '../utils/api';
+import { ADMIN_SESSION_EXPIRED_EVENT, auth } from '../utils/api';
 import { publicRealtime } from '../utils/realtime';
+import {
+  getAdminPageFromPath,
+  getAdminPath,
+  getAllowedAdminPage,
+} from '../utils/adminNavigation';
 
 // Landing Page Components (essenciais — carregam no bundle principal)
 import { Hero } from './components/landing/Hero';
@@ -13,63 +19,28 @@ import { WhatsAppButton } from './components/landing/WhatsAppButton';
 import { Toaster } from './components/ui/sonner';
 
 // Componentes pesados / sob demanda — carregados via code-splitting (lazy).
-// O visitante da landing NÃO baixa o código do painel admin.
-// Usamos funções de loader nomeadas para poder PRÉ-CARREGAR os módulos do
-// painel assim que ele abre — assim trocar de página não "pisca" o spinner.
 const loadLegalModal = () =>
   import('./components/landing/LegalModal').then((m) => ({ default: m.LegalModal }));
 const LegalModal = lazy(loadLegalModal);
+
 const loadBookingWizard = () =>
   import('./components/booking/BookingWizard').then((m) => ({ default: m.BookingWizard }));
 const BookingWizard = lazy(loadBookingWizard);
+
 const loadConfirmBooking = () =>
   import('./components/booking/ConfirmBooking').then((m) => ({ default: m.ConfirmBooking }));
 const ConfirmBooking = lazy(loadConfirmBooking);
 
-// Admin (bloco separado da landing)
 const loadLogin = () => import('./components/admin/Login').then((m) => ({ default: m.Login }));
 const Login = lazy(loadLogin);
-const loadAdminLayout = () => import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }));
-const AdminLayout = lazy(loadAdminLayout);
-const loadDashboard = () => import('./components/admin/Dashboard').then((m) => ({ default: m.Dashboard }));
-const Dashboard = lazy(loadDashboard);
-const loadBookingsManager = () => import('./components/admin/BookingsManager').then((m) => ({ default: m.BookingsManager }));
-const BookingsManager = lazy(loadBookingsManager);
-const loadClientsManager = () => import('./components/admin/ClientsManager').then((m) => ({ default: m.ClientsManager }));
-const ClientsManager = lazy(loadClientsManager);
-const loadServicesManager = () => import('./components/admin/ServicesManager').then((m) => ({ default: m.ServicesManager }));
-const ServicesManager = lazy(loadServicesManager);
-const loadPortfolioManager = () => import('./components/admin/PortfolioManager').then((m) => ({ default: m.PortfolioManager }));
-const PortfolioManager = lazy(loadPortfolioManager);
-const loadTestimonialsManager = () => import('./components/admin/TestimonialsManager').then((m) => ({ default: m.TestimonialsManager }));
-const TestimonialsManager = lazy(loadTestimonialsManager);
-const loadScheduleSettingsManager = () => import('./components/admin/ScheduleSettingsManager').then((m) => ({ default: m.ScheduleSettingsManager }));
-const ScheduleSettingsManager = lazy(loadScheduleSettingsManager);
-const loadSiteSettingsManager = () => import('./components/admin/SiteSettingsManager').then((m) => ({ default: m.SiteSettingsManager }));
-const SiteSettingsManager = lazy(loadSiteSettingsManager);
-const loadAdminSessionsManager = () => import('./components/admin/AdminSessionsManager').then((m) => ({ default: m.AdminSessionsManager }));
-const AdminSessionsManager = lazy(loadAdminSessionsManager);
-const loadUsersManager = () => import('./components/admin/UsersManager').then((m) => ({ default: m.UsersManager }));
-const UsersManager = lazy(loadUsersManager);
 
-// Pré-carrega todos os módulos do painel de uma vez (chamado quando o admin abre).
-// O import dinâmico é cacheado, então quando a página é renderizada ela já
-// está pronta e o Suspense não precisa mostrar o spinner.
+const loadAdminRoutes = () => import('./routes/AdminRoutes').then((m) => ({ default: m.AdminRoutes }));
+const AdminRoutes = lazy(loadAdminRoutes);
+
 const preloadAdminModules = () => {
-  void loadAdminLayout();
-  void loadDashboard();
-  void loadBookingsManager();
-  void loadClientsManager();
-  void loadServicesManager();
-  void loadPortfolioManager();
-  void loadTestimonialsManager();
-  void loadScheduleSettingsManager();
-  void loadSiteSettingsManager();
-  void loadAdminSessionsManager();
-  void loadUsersManager();
+  void loadAdminRoutes();
 };
 
-// Loader de tela cheia (usado só na entrada do painel/login, uma vez).
 function SuspenseFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F9F1F5]">
@@ -78,64 +49,7 @@ function SuspenseFallback() {
   );
 }
 
-// Loader pequeno, só na ÁREA DE CONTEÚDO do painel — o menu lateral continua
-// visível, sem "piscar" a tela inteira ao trocar de página.
-function AdminContentFallback() {
-  return (
-    <div className="flex min-h-[420px] items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#9B4D6B]/30 border-t-[#9B4D6B]" />
-    </div>
-  );
-}
-
-type AppMode = 'landing' | 'admin';
-
-type AdminPage =
-  | 'dashboard'
-  | 'bookings'
-  | 'clients'
-  | 'services'
-  | 'portfolio'
-  | 'testimonials'
-  | 'schedule'
-  | 'settings'
-  | 'sessions'
-  | 'users';
-
 type LegalModalType = 'privacy' | 'terms';
-
-export interface BookingDashboardFilter {
-  kind:
-    | 'all'
-    | 'today'
-    | 'upcoming'
-    | 'receivable'
-    | 'total_paid'
-    | 'month'
-    | 'month_paid'
-    | 'month_receivable'
-    | 'month_status'
-    | 'needs_action'
-    | 'attendance_due';
-  label: string;
-  month?: number;
-  year?: number;
-  status?: BookingStatus;
-  paymentStatus?: PaymentStatus;
-}
-
-const adminPages: AdminPage[] = [
-  'dashboard',
-  'bookings',
-  'clients',
-  'services',
-  'portfolio',
-  'testimonials',
-  'schedule',
-  'settings',
-  'sessions',
-  'users',
-];
 
 const navLinks = [
   { href: '#about', label: 'Sobre' },
@@ -255,87 +169,38 @@ const toPublicWorkingHour = (item: any): PublicWorkingHour => ({
   endTime: item.end_time ?? item.endTime ?? undefined,
 });
 
-
 const isAdminRoute = (pathname: string) => pathname === '/admin' || pathname.startsWith('/admin/');
-
 const isConfirmRoute = (pathname: string) => pathname.startsWith('/confirmar/');
 const getConfirmToken = (pathname: string) => decodeURIComponent(pathname.split('/')[2] || '');
 
-const getAdminPageFromPath = (pathname: string): AdminPage => {
-  const possiblePage = pathname.split('/')[2] as AdminPage | undefined;
-
-  if (possiblePage && adminPages.includes(possiblePage)) {
-    return possiblePage;
-  }
-
-  return 'dashboard';
-};
-
-const getAdminPath = (page: AdminPage) => {
-  return page === 'dashboard' ? '/admin' : `/admin/${page}`;
-};
-
-
-const getAllowedAdminPage = (page: AdminPage): AdminPage => {
-  const user = auth.getUser();
-
-  if (user?.isAdmin) {
-    return page;
-  }
-
-  const employeePages: AdminPage[] = ['bookings', 'schedule', 'clients', 'services'];
-
-  if (employeePages.includes(page)) {
-    return page;
-  }
-
-  return 'bookings';
-};
-
 export default function App() {
-  const [pathName, setPathName] = useState(window.location.pathname);
-  const [mode, setMode] = useState<AppMode>(() => (isAdminRoute(window.location.pathname) ? 'admin' : 'landing'));
+  return (
+    <BrowserRouter>
+      <AppShell />
+    </BrowserRouter>
+  );
+}
+
+function AppShell() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [isAuthenticated, setIsAuthenticated] = useState(auth.isAuthenticated());
   const [showBookingWizard, setShowBookingWizard] = useState(false);
   const [preSelectedServiceId, setPreSelectedServiceId] = useState<string | undefined>();
-  const [adminPage, setAdminPage] = useState<AdminPage>(() => getAdminPageFromPath(window.location.pathname));
-  const [bookingFilter, setBookingFilter] = useState<BookingDashboardFilter | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [legalModal, setLegalModal] = useState<LegalModalType | null>(null);
   const [footerWorkingHours, setFooterWorkingHours] = useState<string[]>(['Carregando horários...']);
-  const [renderedAdminPage, setRenderedAdminPage] = useState<AdminPage>(adminPage);
-  const [adminPageTransitioning, setAdminPageTransitioning] = useState(false);
 
-  const isAdminPath = useMemo(() => isAdminRoute(pathName), [pathName]);
-  const shouldShowAdmin = isAdminPath || mode === 'admin';
+  const shouldShowAdmin = useMemo(() => isAdminRoute(location.pathname), [location.pathname]);
 
   const confirmToken = useMemo(
-    () => (isConfirmRoute(pathName) ? getConfirmToken(pathName) : null),
-    [pathName],
+    () => (isConfirmRoute(location.pathname) ? getConfirmToken(location.pathname) : null),
+    [location.pathname],
   );
 
   useEffect(() => {
-    const handlePopState = () => {
-      const nextPath = window.location.pathname;
-
-      setPathName(nextPath);
-
-      if (isAdminRoute(nextPath)) {
-        setMode('admin');
-        setAdminPage(getAdminPageFromPath(nextPath));
-        setBookingFilter(null);
-        setMobileMenuOpen(false);
-        return;
-      }
-
-      setMode('landing');
-      setMobileMenuOpen(false);
-    };
-
-    window.addEventListener('popstate', handlePopState);
-
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const handleFocus = () => {
@@ -356,38 +221,11 @@ export default function App() {
     document.title = 'JuMakeup';
   }, [shouldShowAdmin]);
 
-  // Pré-carrega os módulos do painel assim que ele abre, para que trocar de
-  // página seja instantâneo e o spinner de carregamento não "pisque".
   useEffect(() => {
     if (shouldShowAdmin && isAuthenticated) {
       preloadAdminModules();
     }
   }, [shouldShowAdmin, isAuthenticated]);
-
-  useEffect(() => {
-    if (!shouldShowAdmin) {
-      setRenderedAdminPage(adminPage);
-      setAdminPageTransitioning(false);
-      return;
-    }
-
-    if (adminPage === renderedAdminPage) return;
-
-    setAdminPageTransitioning(true);
-
-    const swapTimer = window.setTimeout(() => {
-      setRenderedAdminPage(adminPage);
-
-      requestAnimationFrame(() => {
-        setAdminPageTransitioning(false);
-      });
-    }, 130);
-
-    return () => {
-      window.clearTimeout(swapTimer);
-    };
-  }, [adminPage, renderedAdminPage, shouldShowAdmin]);
-
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -417,29 +255,16 @@ export default function App() {
     };
   }, [mobileMenuOpen]);
 
-  const pushPath = (path: string) => {
-    window.history.pushState({}, '', path);
-    setPathName(path);
-  };
-
   useEffect(() => {
     const handleSessionExpired = () => {
       setIsAuthenticated(false);
-      setMode('admin');
-      setBookingFilter(null);
-      setAdminPage('dashboard');
-
-      if (window.location.pathname !== '/admin') {
-        window.history.replaceState({}, '', '/admin');
-      }
-
-      setPathName('/admin');
+      navigate('/admin', { replace: true });
     };
 
     window.addEventListener(ADMIN_SESSION_EXPIRED_EVENT, handleSessionExpired);
 
     return () => window.removeEventListener(ADMIN_SESSION_EXPIRED_EVENT, handleSessionExpired);
-  }, []);
+  }, [navigate]);
 
   const handleBookNow = (serviceId?: string) => {
     setPreSelectedServiceId(serviceId);
@@ -449,55 +274,31 @@ export default function App() {
 
   const handleLoginSuccess = () => {
     setIsAuthenticated(true);
-    setMode('admin');
 
-    const nextPage = getAllowedAdminPage(getAdminPageFromPath(window.location.pathname));
-    setAdminPage(nextPage);
+    const requestedPage = getAdminPageFromPath(location.pathname);
+    const nextPage = getAllowedAdminPage(requestedPage, auth.getUser());
+    const nextPath = getAdminPath(nextPage);
 
-    if (!isAdminRoute(window.location.pathname) || getAdminPath(nextPage) !== window.location.pathname) {
-      pushPath(getAdminPath(nextPage));
+    if (!isAdminRoute(location.pathname) || nextPath !== location.pathname) {
+      navigate(nextPath, { replace: true });
     }
   };
 
   const handleLogout = () => {
     auth.logout();
     setIsAuthenticated(false);
-    setMode('admin');
-    setBookingFilter(null);
-    setAdminPage('dashboard');
-    pushPath('/admin');
-  };
-
-  const handleAdminNavigate = (page: string) => {
-    const requestedPage = adminPages.includes(page as AdminPage) ? (page as AdminPage) : 'dashboard';
-    const nextPage = getAllowedAdminPage(requestedPage);
-
-    setBookingFilter(null);
-    setAdminPage(nextPage);
-    setMode('admin');
-    pushPath(getAdminPath(nextPage));
-  };
-
-  const handleOpenBookingFilter = (filter: BookingDashboardFilter) => {
-    setBookingFilter(filter);
-    setAdminPage('bookings');
-    setMode('admin');
-    pushPath(getAdminPath('bookings'));
+    navigate('/admin', { replace: true });
   };
 
   const openAdminArea = () => {
-    setMode('admin');
     setMobileMenuOpen(false);
-    setBookingFilter(null);
-    setAdminPage(getAdminPageFromPath('/admin'));
-    pushPath('/admin');
+    navigate('/admin');
   };
 
   const openLegalModal = (type: LegalModalType) => {
     setLegalModal(type);
     setMobileMenuOpen(false);
   };
-
 
   const loadFooterWorkingHours = async () => {
     try {
@@ -565,41 +366,8 @@ export default function App() {
     return (
       <>
         <Toaster />
-
         <Suspense fallback={<SuspenseFallback />}>
-          <AdminLayout
-            currentPage={adminPage}
-            onNavigate={handleAdminNavigate}
-            onLogout={handleLogout}
-          >
-            <Suspense fallback={<AdminContentFallback />}>
-            <div
-              className={`min-h-0 bg-transparent transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                adminPageTransitioning ? 'opacity-0' : 'opacity-100'
-              }`}
-            >
-              {renderedAdminPage === 'dashboard' && (
-                <Dashboard
-                  onNavigate={handleAdminNavigate}
-                  onOpenBookingFilter={handleOpenBookingFilter}
-                />
-              )}
-
-              {renderedAdminPage === 'bookings' && (
-                <BookingsManager initialFilter={bookingFilter} />
-              )}
-
-              {renderedAdminPage === 'clients' && <ClientsManager />}
-              {renderedAdminPage === 'services' && <ServicesManager />}
-              {renderedAdminPage === 'portfolio' && <PortfolioManager />}
-              {renderedAdminPage === 'testimonials' && <TestimonialsManager />}
-              {renderedAdminPage === 'schedule' && <ScheduleSettingsManager />}
-              {renderedAdminPage === 'settings' && <SiteSettingsManager />}
-              {renderedAdminPage === 'sessions' && <AdminSessionsManager />}
-              {renderedAdminPage === 'users' && <UsersManager />}
-            </div>
-            </Suspense>
-          </AdminLayout>
+          <AdminRoutes onLogout={handleLogout} />
         </Suspense>
       </>
     );

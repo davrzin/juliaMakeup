@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from 'react';
 import {
+  AlertCircle,
   Clock,
   DollarSign,
   Edit,
@@ -15,12 +16,13 @@ import {
 import { ConfirmActionDialog } from '../ui/ConfirmActionDialog';
 import { SegmentedTabs } from '../ui/SegmentedTabs';
 import { AdminModalOverlay } from '../ui/AdminModalOverlay';
+import { LoadingButton } from '../ui/LoadingButton';
 import { EmptyState } from './EmptyState';
 import { toast } from 'sonner';
 import { auth, panelUsers, services, type EmployeeRecord, type ServiceInput, type ServiceRecord } from '../../../utils/api';
 import { adminRealtime } from '../../../utils/realtime';
 
-type ServiceFilter = 'all' | 'active' | 'inactive';
+type ServiceFilter = 'all' | 'active' | 'inactive' | 'unassigned';
 
 const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
@@ -52,6 +54,17 @@ const formatCurrency = (value: number | string | null | undefined) => {
   }).format(toMoneyNumber(value));
 };
 
+const formatUpdatedAt = (value: string | null) => {
+  if (!value) return 'Ainda não atualizado';
+
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value));
+};
+
 const normalizeText = (value: string) => {
   return value
     .toLowerCase()
@@ -76,6 +89,7 @@ export function ServicesManager() {
   const isAdminUser = Boolean(currentUser?.isAdmin);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
 
   const [showForm, setShowForm] = useState(false);
@@ -129,7 +143,9 @@ export function ServicesManager() {
     const silent = options?.silent ?? false;
     const forceRefresh = options?.forceRefresh ?? false;
 
-    if (silent) {
+    const shouldUseBackgroundRefresh = silent || allServices.length > 0;
+
+    if (shouldUseBackgroundRefresh) {
       setRefreshing(true);
     } else {
       setLoading(true);
@@ -145,6 +161,7 @@ export function ServicesManager() {
 
       setAllServices(data);
       setEmployees(employeeData);
+      setLastUpdatedAt(new Date().toISOString());
     } catch (error: unknown) {
       console.error('Erro ao carregar serviços:', error);
       setLoadError(getErrorMessage(error, 'Erro ao carregar serviços.'));
@@ -181,6 +198,10 @@ export function ServicesManager() {
       result = result.filter((service) => !service.active);
     }
 
+    if (filter === 'unassigned') {
+      result = result.filter((service) => (service.employees ?? []).length === 0);
+    }
+
     result.sort((a, b) => {
       if (a.active !== b.active) {
         return a.active ? -1 : 1;
@@ -196,6 +217,7 @@ export function ServicesManager() {
     const total = allServices.length;
     const active = allServices.filter((service) => service.active).length;
     const inactive = allServices.filter((service) => !service.active).length;
+    const unassigned = allServices.filter((service) => (service.employees ?? []).length === 0).length;
     const averagePrice =
       total > 0
         ? allServices.reduce((sum, service) => sum + toMoneyNumber(service.price), 0) / total
@@ -205,6 +227,7 @@ export function ServicesManager() {
       total,
       active,
       inactive,
+      unassigned,
       averagePrice,
     };
   }, [allServices]);
@@ -402,6 +425,53 @@ export function ServicesManager() {
         </div>
       )}
 
+      <div className="mb-5 grid grid-cols-1 xl:grid-cols-[1.35fr_0.65fr] gap-4">
+        <div className="rounded-2xl border border-[#E8D5C4] bg-white p-4 sm:p-5 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#C9A84C]">
+                Catálogo de serviços
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-[#2D1A1A]">
+                Controle o que aparece no agendamento e quem pode atender cada serviço.
+              </h2>
+              <p className="mt-1 text-sm text-[#5C3A3A]/65">
+                Serviços sem profissional vinculado podem aparecer como problema no fluxo de agenda. Use o filtro rápido para revisar.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E8D5C4] bg-[#FFFDFB] px-3 py-2 text-xs text-[#5C3A3A]/70">
+              Atualizado em
+              <strong className="block text-[#2D1A1A]">{formatUpdatedAt(lastUpdatedAt)}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E8D5C4] bg-[#2D1A1A] p-4 sm:p-5 text-white shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#E8D5C4]">
+            Ações rápidas
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-2">
+            {isAdminUser && (
+              <button
+                type="button"
+                onClick={handleNewService}
+                className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#9B4D6B] transition hover:bg-[#F9F1F5]"
+              >
+                + Novo serviço
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => loadServices({ silent: true, forceRefresh: true })}
+              className="rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+            >
+              Atualizar catálogo
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
         <SummaryCard
           title="Total de serviços"
@@ -422,12 +492,12 @@ export function ServicesManager() {
         />
 
         <SummaryCard
-          title="Serviços inativos"
-          value={summary.inactive}
-          icon={<EyeOff className="w-5 h-5" />}
+          title="Sem profissional"
+          value={summary.unassigned}
+          icon={<AlertCircle className="w-5 h-5" />}
           className="bg-[#FFF8E6] text-[#8A6517] border-[#EFD991]"
           loading={loading}
-          onClick={() => setFilter('inactive')}
+          onClick={() => setFilter('unassigned')}
         />
 
         <SummaryCard
@@ -449,6 +519,7 @@ export function ServicesManager() {
               { value: 'all', label: `Todos (${summary.total})` },
               { value: 'active', label: `Ativos (${summary.active})` },
               { value: 'inactive', label: `Inativos (${summary.inactive})` },
+              { value: 'unassigned', label: `Sem profissional (${summary.unassigned})` },
             ]}
           />
         </div>
@@ -478,13 +549,17 @@ export function ServicesManager() {
 
         <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <p className="text-xs text-[#5C3A3A]/55">
-            Exibindo {filteredServices.length} de {allServices.length} serviço(s).
+            Exibindo {filteredServices.length} de {allServices.length} serviço(s) · {hasFilters ? 'filtros ativos' : 'sem filtros aplicados'}
           </p>
 
           {hasFilters && (
-            <p className="text-xs text-[#9B4D6B] font-semibold">
-              Filtros aplicados
-            </p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="w-fit text-xs text-[#9B4D6B] hover:text-[#7C3254] font-semibold"
+            >
+              Limpar filtros
+            </button>
           )}
         </div>
       </div>
@@ -808,17 +883,14 @@ function ServiceFormModal({
               Cancelar
             </button>
 
-            <button
+            <LoadingButton
               type="submit"
-              disabled={savingService}
-              className="w-full sm:flex-1 py-2.5 sm:py-3 bg-[#9B4D6B] text-white rounded-xl hover:bg-[#7C3254] text-sm sm:text-base font-semibold disabled:opacity-60"
+              loading={savingService}
+              loadingLabel="Salvando serviço..."
+              className="w-full rounded-xl bg-[#9B4D6B] py-2.5 text-sm font-semibold text-white hover:bg-[#7C3254] sm:flex-1 sm:py-3 sm:text-base"
             >
-              {savingService
-                ? 'Salvando...'
-                : editingService
-                  ? 'Salvar Alterações'
-                  : 'Criar Serviço'}
-            </button>
+              {editingService ? 'Salvar alterações' : 'Criar serviço'}
+            </LoadingButton>
           </div>
         </form>
         </div>

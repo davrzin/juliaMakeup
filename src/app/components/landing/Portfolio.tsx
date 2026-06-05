@@ -13,6 +13,30 @@ interface PortfolioItem {
   featured: boolean;
 }
 
+const PORTFOLIO_POSITION_HASH = '#portfolio-position=';
+
+const getPortfolioImageSrc = (imageValue: string) => {
+  const [src] = imageValue.split(PORTFOLIO_POSITION_HASH);
+  return src || imageValue;
+};
+
+const getPortfolioImageObjectPosition = (imageValue: string) => {
+  const [, rawPosition] = imageValue.split(PORTFOLIO_POSITION_HASH);
+
+  if (!rawPosition) {
+    return '50% 50%';
+  }
+
+  const [rawX, rawY] = rawPosition.split(',');
+  const x = Number(rawX);
+  const y = Number(rawY);
+
+  const safeX = Number.isFinite(x) ? Math.max(0, Math.min(100, Math.round(x))) : 50;
+  const safeY = Number.isFinite(y) ? Math.max(0, Math.min(100, Math.round(y))) : 50;
+
+  return `${safeX}% ${safeY}%`;
+};
+
 export function Portfolio() {
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,9 +144,10 @@ export function Portfolio() {
                 <div className="aspect-[4/5] overflow-hidden bg-[#E8D5C4]">
                   {item.images?.[0] && (
                     <ImageWithFallback
-                      src={item.images[0]}
+                      src={getPortfolioImageSrc(item.images[0])}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700"
+                      className="block w-full h-full max-w-full object-cover group-hover:scale-108 transition-transform duration-700"
+                      style={{ objectPosition: getPortfolioImageObjectPosition(item.images[0]) }}
                     />
                   )}
                 </div>

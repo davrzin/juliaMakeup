@@ -1,4 +1,5 @@
 import hmac
+import logging
 import smtplib
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -6,7 +7,7 @@ from email.utils import formataddr
 from html import escape
 from secrets import randbelow
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
@@ -17,6 +18,7 @@ from app.db.session import get_db
 from app.schemas import AdminLoginVerifyRequest, AdminSessionOut, LoginRequest, TokenResponse, UserOut
 
 router = APIRouter(prefix='/auth', tags=['auth'])
+logger = logging.getLogger(__name__)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl='/api/auth/login')
 
 
@@ -412,6 +414,17 @@ def send_admin_otp_email(email: str, code: str) -> None:
         smtp.send_message(message)
 
 
+def can_send_admin_otp_email() -> bool:
+    return bool(settings.smtp_host and settings.smtp_user and settings.smtp_password)
+
+
+def send_admin_otp_email_background(email: str, code: str) -> None:
+    try:
+        send_admin_otp_email(email, code)
+    except Exception:
+        logger.exception('Falha ao enviar OTP administrativo para %s', email)
+
+
 def get_last_unused_admin_otp(user_id: int, db: Session) -> AdminLoginOtp | None:
     return (
         db.query(AdminLoginOtp)
@@ -586,7 +599,12 @@ def get_current_employee_or_admin(current_user: User = Depends(get_current_user)
 
 
 @router.post('/login')
-def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+def login(
+    payload: LoginRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     email = normalize_email(payload.email)
     user = find_admin_user(email, payload.password, db)
 
@@ -594,14 +612,20 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         token = create_admin_session_and_token(user, request, db)
         return TokenResponse(access_token=token)
 
+    if not can_send_admin_otp_email() and not settings.admin_login_otp_return_dev_code:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail='SMTP não configurado para envio do código.',
+        )
+
     _, code = create_admin_login_otp(user, db)
-    send_admin_otp_email(user.email, code)
+    background_tasks.add_task(send_admin_otp_email_background, user.email, code)
 
     return {
         'requiresOtp': True,
         'email': user.email,
         'expiresInSeconds': settings.admin_login_otp_expire_minutes * 60,
-        'message': 'Código de verificação enviado para o e-mail.',
+        'message': 'Código solicitado. Ele deve chegar no e-mail em instantes.',
         'devCode': code if settings.admin_login_otp_return_dev_code else None,
     }
 

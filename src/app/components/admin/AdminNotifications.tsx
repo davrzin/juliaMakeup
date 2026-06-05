@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   Bell,
@@ -21,6 +22,8 @@ import {
 import { format } from 'date-fns';
 import { adminRealtime } from '../../../utils/realtime';
 import { ptBR } from 'date-fns/locale';
+import { ConfirmActionDialog } from '../ui/ConfirmActionDialog';
+import { CompactEmptyState } from './EmptyState';
 
 interface AdminNotificationsProps {
   onNavigateToBookings: () => void;
@@ -42,6 +45,8 @@ interface PanelNotification {
   bookingId?: string;
   createdAt?: string;
 }
+
+type ResolveStatus = 'cancelled' | 'no_show';
 
 const DISMISSED_STORAGE_KEY = 'jumakeupDismissedAdminNotifications';
 const TOAST_VISIBLE_MS = 10_000;
@@ -161,6 +166,7 @@ const shouldShowToastForNotification = (
 };
 
 export function AdminNotifications({ onNavigateToBookings, onNavigateToClients, onNavigateToTestimonials }: AdminNotificationsProps) {
+  const reduceMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const notificationIdsRef = useRef<string[]>([]);
 
@@ -173,6 +179,7 @@ export function AdminNotifications({ onNavigateToBookings, onNavigateToClients, 
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
+  const [resolveTarget, setResolveTarget] = useState<{ notification: PanelNotification; status: ResolveStatus } | null>(null);
 
   useEffect(() => {
     notificationIdsRef.current = notifications.map((notification) => notification.id);
@@ -464,22 +471,27 @@ export function AdminNotifications({ onNavigateToBookings, onNavigateToClients, 
     }
   };
 
-  const handleResolveBooking = async (
+  const handleResolveBooking = (
     notification: PanelNotification,
-    status: 'cancelled' | 'no_show',
+    status: ResolveStatus,
   ) => {
     if (!notification.booking) return;
 
-    const label = status === 'cancelled' ? 'cancelado' : 'não compareceu';
+    setResolveTarget({ notification, status });
+  };
 
-    if (!confirm(`Deseja marcar este agendamento como ${label}?`)) {
-      return;
-    }
+  const confirmResolveBooking = async () => {
+    const booking = resolveTarget?.notification.booking;
+
+    if (!resolveTarget || !booking) return;
+
+    const { notification, status } = resolveTarget;
 
     setActionLoadingId(notification.id);
 
     try {
-      await bookings.admin.resolve(notification.booking.id, status);
+      await bookings.admin.resolve(booking.id, status);
+      setResolveTarget(null);
       await loadNotifications({ showLoading: false, forceRefresh: true });
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Erro ao resolver agendamento');
@@ -683,15 +695,32 @@ Pode confirmar sua presença, por favor? ✨`;
           <Bell className="w-5 h-5" />
         )}
 
-        {notifications.length > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#BE123C] text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">
-            {notifications.length > 99 ? '99+' : notifications.length}
-          </span>
-        )}
+        <AnimatePresence>
+          {notifications.length > 0 ? (
+            <motion.span
+              key="notifications-count"
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.65 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.65 }}
+              transition={{ duration: reduceMotion ? 0.01 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#BE123C] text-white text-[10px] font-bold flex items-center justify-center border-2 border-white"
+            >
+              {notifications.length > 99 ? '99+' : notifications.length}
+            </motion.span>
+          ) : null}
+        </AnimatePresence>
       </button>
 
-      {panelOpen && (
-        <div className="absolute right-0 top-12 w-[calc(100vw-2rem)] sm:w-[440px] max-h-[75vh] overflow-hidden rounded-2xl bg-white border border-[#E8D5C4] shadow-2xl z-[90]">
+      <AnimatePresence>
+        {panelOpen ? (
+          <motion.div
+            key="notifications-panel"
+            initial={reduceMotion ? false : { opacity: 0, y: -10, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985 }}
+            transition={{ duration: reduceMotion ? 0.01 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+4.75rem)] max-h-[calc(100dvh-6rem)] overflow-hidden rounded-2xl bg-white border border-[#E8D5C4] shadow-2xl z-[90] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-[440px] sm:max-h-[75vh] origin-top-right"
+          >
           <div className="p-4 border-b border-[#E8D5C4] flex items-start justify-between gap-3">
             <div>
               <h3 className="font-bold text-[#2D1A1A]">
@@ -740,23 +769,29 @@ Pode confirmar sua presença, por favor? ✨`;
             </div>
           </div>
 
-          <div className="max-h-[60vh] overflow-y-auto p-3">
+          <div className="max-h-[calc(100dvh-12rem)] sm:max-h-[60vh] overflow-y-auto overscroll-contain p-3">
             {loading && notifications.length === 0 ? (
               <NotificationsSkeleton />
             ) : notifications.length === 0 ? (
-              <div className="text-center py-8">
-                <CheckCircle className="w-8 h-8 text-[#15803D] mx-auto mb-2" />
-                <p className="text-sm text-[#5C3A3A]/70">
-                  Nenhuma notificação pendente.
-                </p>
-              </div>
+              <CompactEmptyState
+                icon={<CheckCircle className="h-5 w-5" />}
+                title="Nenhuma notificação pendente"
+                description="Quando surgir um novo alerta do painel, ele aparecerá aqui."
+                className="py-8"
+              />
             ) : (
-              <div className="space-y-3">
-                {notifications.map((notification) => (
-                  <div
-                    key={notification.id}
-                    className={`rounded-2xl border p-4 ${getNotificationStyle(notification.type)}`}
-                  >
+              <motion.div layout className="flex flex-col gap-3">
+                <AnimatePresence initial={false} mode="popLayout">
+                  {notifications.map((notification) => (
+                    <motion.div
+                      layout
+                      key={notification.id}
+                      initial={reduceMotion ? false : { opacity: 0, y: 8, scale: 0.985 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.985, height: 0, marginTop: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0 }}
+                      transition={{ duration: reduceMotion ? 0.01 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      className={`overflow-hidden rounded-2xl border p-4 ${getNotificationStyle(notification.type)}`}
+                    >
                     <div className="mb-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -788,16 +823,26 @@ Pode confirmar sua presença, por favor? ✨`;
                     </div>
 
                     {renderNotificationActions(notification)}
-                  </div>
-                ))}
-              </div>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </motion.div>
             )}
           </div>
-        </div>
-      )}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
-      {toastNotification && (
-        <div className="fixed top-20 right-4 w-[calc(100vw-2rem)] sm:w-[380px] z-[80]">
+      <AnimatePresence>
+        {toastNotification ? (
+          <motion.div
+            key={toastNotification.id}
+            initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.97 }}
+            transition={{ duration: reduceMotion ? 0.01 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed left-3 right-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] sm:left-auto sm:right-4 sm:top-20 sm:bottom-auto sm:w-[380px] z-[80]"
+          >
           <div
             className={`relative rounded-2xl shadow-2xl border p-4 pr-10 ${getNotificationStyle(toastNotification.type)}`}
           >
@@ -830,8 +875,28 @@ Pode confirmar sua presença, por favor? ✨`;
 
             {renderNotificationActions(toastNotification, true)}
           </div>
-        </div>
-      )}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <ConfirmActionDialog
+        open={Boolean(resolveTarget)}
+        title={resolveTarget?.status === 'cancelled' ? 'Marcar como cancelado?' : 'Marcar como não compareceu?'}
+        description={
+          resolveTarget?.notification.booking ? (
+            <span>
+              Você vai atualizar o agendamento de <strong>{resolveTarget.notification.booking.clientName}</strong>. Essa ação muda o status do atendimento no painel.
+            </span>
+          ) : (
+            'Confirme a ação para continuar.'
+          )
+        }
+        confirmLabel={resolveTarget?.status === 'cancelled' ? 'Marcar como cancelado' : 'Marcar não compareceu'}
+        tone={resolveTarget?.status === 'cancelled' ? 'warning' : 'danger'}
+        loading={Boolean(resolveTarget && actionLoadingId === resolveTarget.notification.id)}
+        onClose={() => setResolveTarget(null)}
+        onConfirm={confirmResolveBooking}
+      />
     </div>
   );
 }

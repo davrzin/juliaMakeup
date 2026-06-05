@@ -16,6 +16,12 @@ def clamp_position(value: int | None, default: int) -> int:
     return max(0, min(100, int(value)))
 
 
+def position_or_default(value: int | None, default: int) -> int:
+    # Não usar `or default` aqui, porque 0 é um valor válido.
+    # Ex.: 0 or 60 retornaria 60 e faria o controle voltar sozinho.
+    return default if value is None else clamp_position(value, default)
+
+
 def get_or_create_site_settings(db: Session) -> SiteSettings:
     settings = db.get(SiteSettings, 1)
 
@@ -38,8 +44,8 @@ def get_or_create_site_settings(db: Session) -> SiteSettings:
 def serialize_site_settings(settings: SiteSettings) -> SiteSettingsOut:
     return SiteSettingsOut(
         heroImageUrl=settings.hero_image_url,
-        heroImagePositionX=settings.hero_image_position_x or 60,
-        heroImagePositionY=settings.hero_image_position_y or 50,
+        heroImagePositionX=position_or_default(settings.hero_image_position_x, 60),
+        heroImagePositionY=position_or_default(settings.hero_image_position_y, 50),
         updatedAt=settings.updated_at,
     )
 
@@ -69,8 +75,14 @@ def update_admin_site_settings(
 ):
     settings = get_or_create_site_settings(db)
     settings.hero_image_url = payload.heroImageUrl.strip() if payload.heroImageUrl else None
-    settings.hero_image_position_x = clamp_position(payload.heroImagePositionX, settings.hero_image_position_x or 60)
-    settings.hero_image_position_y = clamp_position(payload.heroImagePositionY, settings.hero_image_position_y or 50)
+    settings.hero_image_position_x = clamp_position(
+        payload.heroImagePositionX,
+        position_or_default(settings.hero_image_position_x, 60),
+    )
+    settings.hero_image_position_y = clamp_position(
+        payload.heroImagePositionY,
+        position_or_default(settings.hero_image_position_y, 50),
+    )
 
     db.commit()
     db.refresh(settings)

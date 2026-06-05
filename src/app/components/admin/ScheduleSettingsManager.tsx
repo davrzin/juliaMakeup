@@ -320,30 +320,47 @@ export function ScheduleSettingsManager() {
 
   return (
     <div className="w-full max-w-full overflow-hidden">
-      <div className="mb-6 sm:mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-px w-8 bg-[#C9A84C]" />
-            <span className="text-[#C9A84C] text-xs tracking-[0.22em] uppercase font-medium">Agenda</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#2D1A1A] mb-2">Agenda individual</h1>
-          <p className="text-sm sm:text-base text-[#5C3A3A]/70 max-w-3xl">
-            Veja a agenda de um profissional por vez. Funcionários apenas consultam; admins alteram disponibilidade.
-          </p>
-        </div>
+      <section className="admin-hero-panel mb-5 sm:mb-6">
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="min-w-0">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#E8D5C4] bg-white/70 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#9B4D6B]">
+              Agenda por profissional
+            </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            void loadConfig({ silent: true, forceRefresh: true });
-            void loadDaySummary({ silent: true, forceRefresh: true });
-          }}
-          disabled={refreshing}
-          className="w-full sm:w-auto px-4 py-2.5 border border-[#E8D5C4] bg-white rounded-xl hover:bg-[#F9F1F5] text-sm font-semibold text-[#5C3A3A] disabled:opacity-60 flex items-center justify-center gap-2"
-        >
-          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Atualizar
-        </button>
-      </div>
+            <h2 className="max-w-3xl text-2xl font-bold leading-tight text-[#2D1A1A] sm:text-3xl">
+              Visualize um dia de trabalho sem poluição visual.
+            </h2>
+
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#5C3A3A]/70 sm:text-base">
+              Escolha o profissional, veja o resumo do dia e altere disponibilidade apenas quando tiver permissão.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:min-w-[520px]">
+            <div className="admin-quick-tile cursor-default justify-center">
+              Agendados <span className="text-[#9B4D6B]">{bookedDaySlots.length}</span>
+            </div>
+            <div className="admin-quick-tile cursor-default justify-center">
+              Livres <span className="text-[#15803D]">{freeDaySlots.length}</span>
+            </div>
+            <div className="admin-quick-tile cursor-default justify-center">
+              Bloqueios <span className="text-[#A0761B]">{activeBlocks.length}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void loadConfig({ silent: true, forceRefresh: true });
+                void loadDaySummary({ silent: true, forceRefresh: true });
+              }}
+              disabled={refreshing}
+              className="admin-quick-tile justify-center disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 text-[#9B4D6B] ${refreshing ? 'animate-spin' : ''}`} />
+              Atualizar
+            </button>
+          </div>
+        </div>
+      </section>
 
       {loadError && <div className="mb-5 rounded-2xl border border-[#FECACA] bg-[#FFF1F2] p-4 text-[#BE123C] text-sm font-semibold">{loadError}</div>}
 

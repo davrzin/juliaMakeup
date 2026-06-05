@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Calendar,
   CalendarPlus,
+  CalendarX,
   CheckCircle,
   Clock,
   DollarSign,
@@ -24,6 +25,7 @@ import {
   type PaymentStatus,
 } from '../../../utils/api';
 import { adminRealtime, type RealtimeEvent } from '../../../utils/realtime';
+import { CompactEmptyState } from './EmptyState';
 
 interface BookingDashboardFilter {
   kind:
@@ -359,64 +361,82 @@ export function Dashboard({ onNavigate, onOpenBookingFilter }: DashboardProps) {
   const todayPreview = getTodayPreview(stats.todaySchedule);
 
   return (
-    <div className="w-full max-w-full overflow-hidden">
-      <div className="mb-6 sm:mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-px w-8 bg-[#C9A84C]" />
+    <div className="admin-dashboard-page w-full max-w-full overflow-hidden">
+      <section className="admin-hero-panel mb-5 sm:mb-6">
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="min-w-0">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#E8D5C4] bg-white/70 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#9B4D6B]">
+              Central do dia
+            </div>
 
-            <span className="text-[#C9A84C] text-xs tracking-[0.22em] uppercase font-medium">
-              Painel Administrativo
-            </span>
+            <h2 className="max-w-3xl text-2xl font-bold leading-tight text-[#2D1A1A] sm:text-3xl">
+              Priorize o que precisa de atenção agora.
+            </h2>
+
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#5C3A3A]/70 sm:text-base">
+              Acompanhe agendamentos, confirmações e valores sem sair da tela principal do painel.
+            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {refreshing && (
+                <span className="admin-status-pill admin-status-pill--accent">
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  Atualizando dados
+                </span>
+              )}
+
+              {!refreshing && lastUpdatedAt && (
+                <span className="admin-status-pill">
+                  Atualizado às {formatLastUpdated(lastUpdatedAt)}
+                </span>
+              )}
+
+              {loadError && (
+                <span className="admin-status-pill admin-status-pill--danger">
+                  {loadError}
+                </span>
+              )}
+            </div>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#2D1A1A] mb-2">
-            Dashboard
-          </h1>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:min-w-[520px]">
+            <button
+              type="button"
+              onClick={() => onNavigate?.('bookings')}
+              className="admin-quick-tile"
+            >
+              <CalendarPlus className="h-4 w-4 text-[#9B4D6B]" />
+              <span>Novo agendamento</span>
+            </button>
 
-          <p className="text-sm sm:text-base text-[#5C3A3A]/70">
-            Visão geral dos agendamentos, confirmações e faturamento da JuMakeup.
-          </p>
+            <button
+              type="button"
+              onClick={() => onNavigate?.('clients')}
+              className="admin-quick-tile"
+            >
+              <UserPlus className="h-4 w-4 text-[#9B4D6B]" />
+              <span>Novo cliente</span>
+            </button>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {refreshing && (
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F9F1F5] border border-[#E8D5C4] text-[#9B4D6B] text-xs font-semibold">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                Atualizando dados...
-              </span>
-            )}
-
-            {!refreshing && lastUpdatedAt && (
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#E8D5C4] text-[#5C3A3A]/65 text-xs font-semibold">
-                Atualizado às {formatLastUpdated(lastUpdatedAt)}
-              </span>
-            )}
-
-            {loadError && (
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FFF1F2] border border-[#FECACA] text-[#BE123C] text-xs font-semibold">
-                {loadError}
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={() =>
+                loadStats({
+                  showMainLoading: false,
+                  forceRefresh: true,
+                })
+              }
+              disabled={refreshing}
+              className="admin-quick-tile disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 text-[#9B4D6B] ${refreshing ? 'animate-spin' : ''}`} />
+              <span>Atualizar</span>
+            </button>
           </div>
         </div>
+      </section>
 
-        <button
-          type="button"
-          onClick={() =>
-            loadStats({
-              showMainLoading: false,
-              forceRefresh: true,
-            })
-          }
-          disabled={refreshing}
-          className="w-full lg:w-auto px-4 py-2.5 rounded-xl border border-[#E8D5C4] bg-white text-[#5C3A3A] hover:bg-[#F9F1F5] text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60"
-        >
-          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-          Atualizar
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 sm:gap-5 mb-6 sm:mb-8">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
         {cards.map((card) => (
           <DashboardMetricCard key={card.title} card={card} />
         ))}
@@ -654,9 +674,13 @@ export function Dashboard({ onNavigate, onOpenBookingFilter }: DashboardProps) {
         </div>
 
         {todayPreview.length === 0 ? (
-          <p className="text-sm text-[#5C3A3A]/55 py-4">
-            Nenhum agendamento para hoje.
-          </p>
+          <CompactEmptyState
+            icon={<CalendarX className="h-5 w-5" />}
+            title="Nenhum agendamento para hoje."
+            description="Quando houver atendimento marcado para hoje, ele aparecerá aqui em ordem de horário."
+            actionLabel="Novo agendamento"
+            onAction={() => onNavigate?.('bookings')}
+          />
         ) : (
           <div className="space-y-3">
             {todayPreview.map((booking) => (
@@ -708,36 +732,31 @@ interface DashboardMetricCardProps {
 
 function DashboardMetricCard({ card }: DashboardMetricCardProps) {
   return (
-    <div
-      className={`bg-white rounded-2xl shadow-sm border ${card.border} p-5 hover:shadow-lg transition-shadow`}
+    <button
+      type="button"
+      onClick={card.onDetails}
+      className={`admin-metric-card group text-left ${card.border}`}
     >
-      <div className="flex items-center justify-between mb-4">
-        <div className={`p-3 ${card.bg} rounded-2xl`}>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className={`rounded-2xl p-3 ${card.bg}`}>
           <card.icon className={card.text} size={23} />
         </div>
+
+        <ArrowRight className="h-4 w-4 text-[#9B4D6B]/45 transition-transform group-hover:translate-x-0.5 group-hover:text-[#9B4D6B]" />
       </div>
 
-      <h3 className="text-[#5C3A3A]/70 text-sm mb-1">
+      <h3 className="mb-1 text-sm font-semibold text-[#5C3A3A]/70">
         {card.title}
       </h3>
 
-      <p className={`text-2xl sm:text-3xl font-bold ${card.text} mb-1 break-words`}>
+      <p className={`mb-1 break-words text-2xl font-extrabold sm:text-3xl ${card.text}`}>
         {card.value}
       </p>
 
-      <p className="text-xs text-[#5C3A3A]/50 mb-4">
+      <p className="text-xs leading-relaxed text-[#5C3A3A]/50">
         {card.subtitle}
       </p>
-
-      <button
-        type="button"
-        onClick={card.onDetails}
-        className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#9B4D6B] hover:text-[#7C3254]"
-      >
-        Ver detalhes
-        <ArrowRight className="w-4 h-4" />
-      </button>
-    </div>
+    </button>
   );
 }
 

@@ -12,7 +12,7 @@ from app.schemas import UploadOut
 
 router = APIRouter(prefix='/uploads', tags=['uploads'])
 
-MAX_IMAGE_SIZE = 2 * 1024 * 1024
+MAX_IMAGE_SIZE = 10 * 1024 * 1024
 
 ALLOWED_CONTENT_TYPES = {
     'image/jpeg',
@@ -48,7 +48,7 @@ async def upload_image(
     if len(data) > MAX_IMAGE_SIZE:
         raise HTTPException(
             status_code=400,
-            detail='Imagem muito grande. O limite é 2 MB.',
+            detail='Imagem muito grande. O limite é 10 MB.',
         )
 
     if not data:

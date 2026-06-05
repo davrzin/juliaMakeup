@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SegmentedTabs } from '../ui/SegmentedTabs';
 import {
+  CalendarX,
   Filter,
   History,
   Plus,
@@ -40,6 +41,7 @@ import {
   ResolveBookingModal,
   ScheduleBookingModal,
 } from './BookingsManagerModals';
+import { EmptyState } from './EmptyState';
 
 interface BookingDashboardFilter {
   kind:
@@ -1206,41 +1208,56 @@ ${confirmUrl ? `\nConfirme sua presença ou cancele pelo link:\n${confirmUrl}` :
 
   return (
     <div className="w-full max-w-full overflow-hidden">
-      <div className="mb-6 sm:mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-px w-8 bg-[#C9A84C]" />
+      <section className="admin-hero-panel mb-5 sm:mb-6">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div className="min-w-0">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#E8D5C4] bg-white/70 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#9B4D6B]">
+              Central de atendimento
+            </div>
 
-            <span className="text-[#C9A84C] text-xs tracking-[0.22em] uppercase font-medium">
-              Agenda JuMakeup
-            </span>
+            <h2 className="max-w-3xl text-2xl font-bold leading-tight text-[#2D1A1A] sm:text-3xl">
+              Resolva agendamentos sem perder o contexto.
+            </h2>
+
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#5C3A3A]/70 sm:text-base">
+              Use os filtros rápidos para ver hoje, próximos horários, confirmações pendentes e casos que precisam de ação.
+            </p>
+
+            {refreshing && (
+              <div className="admin-status-pill admin-status-pill--accent mt-3">
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                Atualizando dados
+              </div>
+            )}
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#2D1A1A] mb-2">
-            Gerenciar Agendamentos
-          </h1>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+            <button
+              type="button"
+              onClick={() => handleQuickFilter('today')}
+              className="admin-quick-tile justify-center"
+            >
+              Hoje <span className="text-[#9B4D6B]">{summary.today}</span>
+            </button>
 
-          <p className="text-sm sm:text-base text-[#5C3A3A]/70">
-            Veja primeiro o que precisa de atenção e resolva cada agendamento sem se perder.
-          </p>
+            <button
+              type="button"
+              onClick={() => handleQuickFilter('attendance_due')}
+              className="admin-quick-tile justify-center"
+            >
+              Confirmar <span className="text-[#9B4D6B]">{summary.attendanceDue}</span>
+            </button>
 
-          {refreshing && (
-            <div className="inline-flex items-center gap-2 mt-3 px-3 py-1.5 rounded-full bg-[#F9F1F5] border border-[#E8D5C4] text-[#9B4D6B] text-xs font-semibold">
-              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              Atualizando dados...
-            </div>
-          )}
-
+            <button
+              onClick={openCreateModal}
+              className="col-span-2 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#9B4D6B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#7C3254] sm:col-span-1"
+            >
+              <Plus className="h-5 w-5" />
+              Novo agendamento
+            </button>
+          </div>
         </div>
-
-        <button
-          onClick={openCreateModal}
-          className="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 bg-[#9B4D6B] text-white text-sm sm:text-base font-semibold rounded-xl hover:bg-[#7C3254] transition-colors flex items-center justify-center gap-2 shadow-sm"
-        >
-          <Plus className="w-5 h-5" />
-          Novo Agendamento
-        </button>
-      </div>
+      </section>
 
       <div className="mb-5 rounded-3xl border border-[#E8D5C4] bg-white p-3.5 sm:p-4 shadow-sm">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -1409,15 +1426,19 @@ ${confirmUrl ? `\nConfirme sua presença ou cancele pelo link:\n${confirmUrl}` :
       {showInitialSkeleton ? (
         <BookingsSkeleton />
       ) : filteredBookings.length === 0 ? (
-        <div className="bg-white rounded-2xl shadow-sm border border-[#E8D5C4] p-8 text-center">
-          <p className="text-[#5C3A3A]/70">
-            Nenhum agendamento encontrado.
-          </p>
-        </div>
+        <EmptyState
+          icon={<CalendarX className="h-7 w-7" />}
+          title="Nenhum agendamento encontrado."
+          description={activeFilterCount > 0
+            ? 'Nenhum resultado corresponde aos filtros escolhidos. Limpe os filtros ou ajuste a busca para visualizar os agendamentos.'
+            : 'Assim que um agendamento for criado, ele aparecerá aqui com status, pagamento e ações rápidas.'}
+          actionLabel={activeFilterCount > 0 ? 'Limpar filtros' : 'Novo agendamento'}
+          onAction={activeFilterCount > 0 ? handleClearFilters : () => setShowCreateModal(true)}
+        />
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
           <AnimatePresence mode="popLayout">
-          {filteredBookings.map((booking, index) => {
+          {filteredBookings.map((booking) => {
             const statusBadge = getStatusBadge(booking);
             const bookingDuration = getBookingDurationMinutes(booking);
             const reminderSent = Boolean(booking.reminderEmailSentAt);
@@ -1426,14 +1447,14 @@ ${confirmUrl ? `\nConfirme sua presença ou cancele pelo link:\n${confirmUrl}` :
               <motion.div
                 key={booking.id}
                 layout
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                exit={{ opacity: 0, scale: 0.98 }}
                 transition={{
-                  layout: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
-                  opacity: { duration: 0.3, delay: Math.min(index, 12) * 0.04 },
-                  y: { duration: 0.35, delay: Math.min(index, 12) * 0.04 },
-                  scale: { duration: 0.25 },
+                  layout: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+                  opacity: { duration: 0.16 },
+                  y: { duration: 0.18 },
+                  scale: { duration: 0.14 },
                 }}
                 className="min-w-0"
               >

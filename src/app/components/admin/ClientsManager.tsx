@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import { clients, type ClientRecord } from '../../../utils/api';
 import { adminRealtime } from '../../../utils/realtime';
 import { AdminModalOverlay } from '../ui/AdminModalOverlay';
+import { LoadingButton } from '../ui/LoadingButton';
 
 type ClientFilter = 'all' | 'verified' | 'not_verified' | 'phone_change' | 'attention' | 'active' | 'new';
 type ClientSort = 'recent' | 'name' | 'spent' | 'bookings';
@@ -52,6 +53,17 @@ const formatDate = (date?: string) => {
   return `${day}/${month}/${year}`;
 };
 
+const formatUpdatedAt = (value: string | null) => {
+  if (!value) return 'Ainda não atualizado';
+
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value));
+};
+
 const normalizeText = (value: string) => {
   return value
     .toLowerCase()
@@ -65,6 +77,7 @@ export function ClientsManager() {
   const [allClients, setAllClients] = useState<ClientRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
 
   const [showForm, setShowForm] = useState(false);
@@ -114,7 +127,9 @@ export function ClientsManager() {
   const loadClients = async (options?: { silent?: boolean; forceRefresh?: boolean }) => {
     const silent = options?.silent ?? false;
 
-    if (silent) {
+    const shouldUseBackgroundRefresh = silent || allClients.length > 0;
+
+    if (shouldUseBackgroundRefresh) {
       setRefreshing(true);
     } else {
       setLoading(true);
@@ -128,6 +143,7 @@ export function ClientsManager() {
       });
 
       setAllClients(data);
+      setLastUpdatedAt(new Date().toISOString());
     } catch (error: unknown) {
       console.error('Erro ao carregar clientes:', error);
       setLoadError(getErrorMessage(error, 'Erro ao carregar clientes.'));
@@ -474,6 +490,51 @@ export function ClientsManager() {
         </div>
       )}
 
+      <div className="mb-5 grid grid-cols-1 xl:grid-cols-[1.35fr_0.65fr] gap-4">
+        <div className="rounded-2xl border border-[#E8D5C4] bg-white p-4 sm:p-5 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#C9A84C]">
+                Central de clientes
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-[#2D1A1A]">
+                Encontre, acompanhe e resolva pendências sem perder contexto.
+              </h2>
+              <p className="mt-1 text-sm text-[#5C3A3A]/65">
+                Use os filtros rápidos para localizar clientes com telefone pendente, troca solicitada ou histórico que exige atenção.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E8D5C4] bg-[#FFFDFB] px-3 py-2 text-xs text-[#5C3A3A]/70">
+              Atualizado em
+              <strong className="block text-[#2D1A1A]">{formatUpdatedAt(lastUpdatedAt)}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E8D5C4] bg-[#2D1A1A] p-4 sm:p-5 text-white shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#E8D5C4]">
+            Ações rápidas
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-2">
+            <button
+              type="button"
+              onClick={handleNewClient}
+              className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#9B4D6B] transition hover:bg-[#F9F1F5]"
+            >
+              + Cadastrar cliente
+            </button>
+            <button
+              type="button"
+              onClick={() => loadClients({ silent: true, forceRefresh: true })}
+              className="rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+            >
+              Atualizar lista
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
         <SummaryCard
           title="Total de clientes"
@@ -577,7 +638,7 @@ export function ClientsManager() {
 
         <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <p className="text-xs text-[#5C3A3A]/55">
-            Exibindo {filteredClients.length} de {allClients.length} cliente(s).
+            Exibindo {filteredClients.length} de {allClients.length} cliente(s) · {hasFilters ? 'filtros ativos' : 'sem filtros aplicados'}
           </p>
 
           {hasFilters && (
@@ -613,7 +674,7 @@ export function ClientsManager() {
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
           <AnimatePresence mode="popLayout">
-          {filteredClients.map((client, index) => {
+          {filteredClients.map((client) => {
             const clientStatus = getClientStatus(client);
             const isUpdatingPhone = updatingPhoneVerifiedId === client.id;
             const isUpdatingPhoneChange = updatingPhoneChangeId === client.id;
@@ -622,16 +683,15 @@ export function ClientsManager() {
               <motion.div
                 key={client.id}
                 layout
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                exit={{ opacity: 0 }}
                 transition={{
-                  layout: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
-                  opacity: { duration: 0.3, delay: Math.min(index, 12) * 0.04 },
-                  y: { duration: 0.35, delay: Math.min(index, 12) * 0.04 },
-                  scale: { duration: 0.25 },
+                  layout: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+                  opacity: { duration: 0.16 },
+                  y: { duration: 0.16 },
                 }}
-                className="bg-white rounded-2xl shadow-sm hover:shadow-lg transition-shadow border border-[#E8D5C4] p-5 sm:p-6 min-w-0"
+                className="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-[#E8D5C4] p-5 sm:p-6 min-w-0"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
                   <div className="flex items-start gap-3 min-w-0">
@@ -1165,18 +1225,15 @@ function ClientFormModal({
             Cancelar
           </button>
 
-          <button
+          <LoadingButton
             type="submit"
             form={CLIENT_FORM_ID}
-            disabled={savingClient}
-            className="w-full sm:flex-1 py-2.5 sm:py-3 bg-[#9B4D6B] text-white rounded-xl hover:bg-[#7C3254] text-sm sm:text-base font-semibold disabled:opacity-60"
+            loading={savingClient}
+            loadingLabel="Salvando cliente..."
+            className="w-full rounded-xl bg-[#9B4D6B] py-2.5 text-sm font-semibold text-white hover:bg-[#7C3254] sm:flex-1 sm:py-3 sm:text-base"
           >
-            {savingClient
-              ? 'Salvando...'
-              : editingClient
-                ? 'Salvar Alterações'
-                : 'Criar Cliente'}
-          </button>
+            {editingClient ? 'Salvar alterações' : 'Criar cliente'}
+          </LoadingButton>
         </div>
       </div>
       )}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type DragEvent, type FormEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ChangeEvent, type DragEvent, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import {
   CheckCircle,
   Image as ImageIcon,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { content } from '../../../utils/api';
+import { LoadingButton } from '../ui/LoadingButton';
 
 const DEFAULT_HERO_IMAGE = 'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1920';
 const DEFAULT_HERO_POSITION_X = 60;
@@ -22,7 +23,7 @@ const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_IMAGE_SIZE_MB = 2;
+const MAX_IMAGE_SIZE_MB = 10;
 const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024;
 
 const clampPosition = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
@@ -99,6 +100,118 @@ function HeroPreview({
             Arraste para ajustar
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+interface PositionSliderProps {
+  id: string;
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  startLabel: string;
+  endLabel: string;
+  disabled?: boolean;
+}
+
+function PositionSlider({
+  id,
+  label,
+  value,
+  onChange,
+  startLabel,
+  endLabel,
+  disabled = false,
+}: PositionSliderProps) {
+  const updateFromPointer = (event: PointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const nextValue = ((event.clientX - rect.left) / rect.width) * 100;
+    onChange(clampPosition(nextValue));
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    updateFromPointer(event);
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (disabled || event.buttons !== 1) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    updateFromPointer(event);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) return;
+
+    const step = event.shiftKey ? 10 : 1;
+
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      onChange(clampPosition(value - step));
+    }
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      onChange(clampPosition(value + step));
+    }
+
+    if (event.key === 'Home') {
+      event.preventDefault();
+      onChange(0);
+    }
+
+    if (event.key === 'End') {
+      event.preventDefault();
+      onChange(100);
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <label id={`${id}-label`} className="text-sm font-bold text-[#2D1A1A]">
+          {label}
+        </label>
+        <span className="text-xs font-bold text-[#9B4D6B] bg-[#F9F1F5] px-2.5 py-1 rounded-full">
+          {value}%
+        </span>
+      </div>
+
+      <div
+        role="slider"
+        aria-labelledby={`${id}-label`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        tabIndex={disabled ? -1 : 0}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onKeyDown={handleKeyDown}
+        className={`relative h-7 flex items-center select-none touch-none ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+      >
+        <div className="absolute left-0 right-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#E5DDD7]" />
+        <div
+          className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#9B4D6B]"
+          style={{ width: `${value}%` }}
+        />
+        <div
+          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#9B4D6B] shadow-[0_4px_14px_rgba(155,77,107,0.28)] ring-4 ring-white transition-transform hover:scale-105 active:scale-95"
+          style={{ left: `${value}%` }}
+        />
+      </div>
+
+      <div className="flex justify-between text-xs text-[#5C3A3A]/55 mt-1">
+        <span>{startLabel}</span>
+        <span>{endLabel}</span>
       </div>
     </div>
   );
@@ -391,53 +504,25 @@ export function SiteSettingsManager() {
             </div>
 
             <div className="space-y-5">
-              <div>
-                <div className="flex items-center justify-between gap-3 mb-2">
-                  <label htmlFor="hero-position-x" className="text-sm font-bold text-[#2D1A1A]">
-                    Horizontal
-                  </label>
-                  <span className="text-xs font-bold text-[#9B4D6B] bg-[#F9F1F5] px-2.5 py-1 rounded-full">
-                    {heroImagePositionX}%
-                  </span>
-                </div>
-                <input
-                  id="hero-position-x"
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={heroImagePositionX}
-                  onChange={(event) => setHeroImagePositionX(Number(event.target.value))}
-                  className="w-full accent-[#9B4D6B]"
-                />
-                <div className="flex justify-between text-xs text-[#5C3A3A]/55 mt-1">
-                  <span>Mais à esquerda</span>
-                  <span>Mais à direita</span>
-                </div>
-              </div>
+              <PositionSlider
+                id="hero-position-x"
+                label="Horizontal"
+                value={heroImagePositionX}
+                onChange={setHeroImagePositionX}
+                startLabel="Mais à esquerda"
+                endLabel="Mais à direita"
+                disabled={saving || uploading}
+              />
 
-              <div>
-                <div className="flex items-center justify-between gap-3 mb-2">
-                  <label htmlFor="hero-position-y" className="text-sm font-bold text-[#2D1A1A]">
-                    Vertical
-                  </label>
-                  <span className="text-xs font-bold text-[#9B4D6B] bg-[#F9F1F5] px-2.5 py-1 rounded-full">
-                    {heroImagePositionY}%
-                  </span>
-                </div>
-                <input
-                  id="hero-position-y"
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={heroImagePositionY}
-                  onChange={(event) => setHeroImagePositionY(Number(event.target.value))}
-                  className="w-full accent-[#9B4D6B]"
-                />
-                <div className="flex justify-between text-xs text-[#5C3A3A]/55 mt-1">
-                  <span>Mais para cima</span>
-                  <span>Mais para baixo</span>
-                </div>
-              </div>
+              <PositionSlider
+                id="hero-position-y"
+                label="Vertical"
+                value={heroImagePositionY}
+                onChange={setHeroImagePositionY}
+                startLabel="Mais para cima"
+                endLabel="Mais para baixo"
+                disabled={saving || uploading}
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
@@ -484,14 +569,16 @@ export function SiteSettingsManager() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3">
-            <button
+            <LoadingButton
               type="submit"
-              disabled={saving || uploading || !hasUnsavedChanges}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#9B4D6B] text-white text-sm font-bold hover:bg-[#7C3254] disabled:opacity-50 disabled:cursor-not-allowed transition"
+              loading={saving}
+              loadingLabel="Salvando e publicando..."
+              disabled={uploading || !hasUnsavedChanges}
+              leadingIcon={<Save className="w-4 h-4" />}
+              className="rounded-2xl bg-[#9B4D6B] px-5 py-3 text-sm font-bold text-white hover:bg-[#7C3254] disabled:opacity-50"
             >
-              <Save className="w-4 h-4" />
-              {saving ? 'Salvando...' : hasUnsavedChanges ? 'Salvar e publicar' : 'Tudo salvo'}
-            </button>
+              {hasUnsavedChanges ? 'Salvar e publicar' : 'Tudo salvo'}
+            </LoadingButton>
 
             <button
               type="button"

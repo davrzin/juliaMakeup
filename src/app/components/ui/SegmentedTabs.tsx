@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 
 export interface SegmentedTabsOption {
   value: string;
@@ -13,14 +13,29 @@ interface SegmentedTabsProps {
   className?: string;
 }
 
+const notifySoftTransition = () => {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('jumakeup:soft-transition'));
+};
+
 /**
- * Barra de abas segmentada com "pill" deslizante (Estilo 1).
- * Padrão visual único de filtros/abas do painel.
- * O fundo ativo desliza suavemente entre as opções (motion layoutId).
+ * Barra de abas segmentada com pill deslizante.
+ * Também dispara uma transição leve para suavizar trocas internas de conteúdo,
+ * sem usar View Transitions API e sem criar piscadas.
  */
 export function SegmentedTabs({ options, value, onChange, className = '' }: SegmentedTabsProps) {
-  // id único por instância para os pills de barras diferentes não interferirem
   const groupId = useId();
+  const reduceMotion = useReducedMotion();
+
+  const handleChange = (nextValue: string) => {
+    if (nextValue === value) return;
+
+    if (!reduceMotion) {
+      notifySoftTransition();
+    }
+
+    onChange(nextValue);
+  };
 
   return (
     <div
@@ -36,8 +51,8 @@ export function SegmentedTabs({ options, value, onChange, className = '' }: Segm
             type="button"
             role="tab"
             aria-selected={active}
-            onClick={() => onChange(option.value)}
-            className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9B4D6B]/40 ${
+            onClick={() => handleChange(option.value)}
+            className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9B4D6B]/40 sm:text-sm ${
               active ? 'text-white' : 'text-[#5C3A3A] hover:text-[#9B4D6B]'
             }`}
           >
@@ -45,7 +60,7 @@ export function SegmentedTabs({ options, value, onChange, className = '' }: Segm
               <motion.span
                 layoutId={`${groupId}-pill`}
                 className="absolute inset-0 rounded-full bg-[#9B4D6B] shadow-sm"
-                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 38 }}
               />
             )}
             <span className="relative z-10">{option.label}</span>

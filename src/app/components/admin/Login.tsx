@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -128,6 +129,36 @@ export function Login({ onLogin }: LoginProps) {
     otpCode.trim().length >= 4 &&
     !validatingOtp;
 
+  const reduceMotion = useReducedMotion();
+
+  const stepMotion = reduceMotion
+    ? {
+        initial: { opacity: 1, y: 0 },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 1, y: 0 },
+        transition: { duration: 0 },
+      }
+    : {
+        initial: { opacity: 0, y: 10, filter: 'blur(3px)' },
+        animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
+        exit: { opacity: 0, y: -8, filter: 'blur(2px)' },
+        transition: { duration: 0.22, ease: 'easeOut' },
+      };
+
+  const headerMotion = reduceMotion
+    ? {
+        initial: { opacity: 1, y: 0 },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 1, y: 0 },
+        transition: { duration: 0 },
+      }
+    : {
+        initial: { opacity: 0, y: 6 },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: -6 },
+        transition: { duration: 0.18, ease: 'easeOut' },
+      };
+
   useEffect(() => {
     if (step !== 'otp' || !otpExpiresAt) {
       setOtpCountdownSeconds(0);
@@ -205,8 +236,9 @@ export function Login({ onLogin }: LoginProps) {
     setInfoMessage(
       customMessage ??
         response.message ??
-        'Digite o código assim que ele chegar no e-mail.',
+        'Digite o código enviado para o e-mail.',
     );
+    setStep('otp');
   };
 
   const startLoginRequest = async (
@@ -228,7 +260,7 @@ export function Login({ onLogin }: LoginProps) {
           response,
           options?.resend
             ? 'Novo código solicitado. Digite assim que chegar no e-mail.'
-            : 'Digite o código assim que ele chegar no e-mail.',
+            : 'Código enviado. Digite assim que chegar no e-mail.',
         );
         return;
       }
@@ -269,11 +301,10 @@ export function Login({ onLogin }: LoginProps) {
     const passwordForLogin = password;
 
     setError('');
-    setInfoMessage('Digite o código assim que ele chegar no e-mail.');
+    setInfoMessage('');
     setOtpCode('');
     setOtpDevCode(null);
     setOtpExpiresAt(null);
-    setStep('otp');
 
     void startLoginRequest(emailForLogin, passwordForLogin);
   };
@@ -333,6 +364,37 @@ export function Login({ onLogin }: LoginProps) {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#9B4D6B33,transparent_36%),radial-gradient(circle_at_bottom,#C9A84C22,transparent_34%)]" />
       <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/5 to-transparent" />
 
+      <AnimatePresence>
+        {error ? (
+          <motion.div
+            key="login-error-toast"
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -12, scale: 0.98 }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
+            className="fixed right-4 top-4 z-50 max-w-[calc(100vw-2rem)] sm:max-w-sm rounded-2xl border border-[#FECACA] bg-[#FFF1F2] px-4 py-3 text-sm text-[#BE123C] shadow-2xl shadow-black/20 backdrop-blur-md"
+            role="alert"
+            aria-live="assertive"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">Não foi possível continuar</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#BE123C]/85">{error}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setError('')}
+                className="-mr-1 rounded-full px-2 py-0.5 text-base leading-none text-[#BE123C]/70 transition hover:bg-[#BE123C]/10 hover:text-[#BE123C]"
+                aria-label="Fechar aviso"
+              >
+                ×
+              </button>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
       <div className="relative w-full max-w-md">
         <div className="text-center mb-7 sm:mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-[#F9F1F5] rounded-full mb-5 border border-[#E8D5C4] shadow-lg shadow-black/20">
@@ -347,20 +409,36 @@ export function Login({ onLogin }: LoginProps) {
             Painel Admin
           </div>
 
-          <h1 className="text-xl sm:text-2xl font-semibold text-white mb-2">
-            {step === 'credentials' ? 'Acesso Administrativo' : 'Verificação em duas etapas'}
-          </h1>
+          <div className="min-h-[68px]">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={step} {...headerMotion}>
+                <h1 className="text-xl sm:text-2xl font-semibold text-white mb-2">
+                  {step === 'credentials' ? 'Acesso Administrativo' : 'Verificação em duas etapas'}
+                </h1>
 
-          <p className="text-sm sm:text-base text-white/55">
-            {step === 'credentials'
-              ? 'Faça login para gerenciar agendamentos, clientes e conteúdos.'
-              : 'Digite o código enviado para o e-mail do administrador.'}
-          </p>
+                <p className="text-sm sm:text-base text-white/55">
+                  {step === 'credentials'
+                    ? 'Faça login para gerenciar agendamentos, clientes e conteúdos.'
+                    : 'Digite o código enviado para o e-mail do administrador.'}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
 
-        <div className="bg-white rounded-3xl shadow-2xl p-5 sm:p-8 border border-[#E8D5C4]">
-          {step === 'credentials' ? (
-            <form onSubmit={handleCredentialsSubmit} className="space-y-5 sm:space-y-6">
+        <motion.div
+          layout
+          transition={{ layout: { duration: reduceMotion ? 0 : 0.24, ease: 'easeOut' } }}
+          className="bg-white rounded-3xl shadow-2xl p-5 sm:p-8 border border-[#E8D5C4] overflow-hidden"
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            {step === 'credentials' ? (
+              <motion.form
+                key="credentials"
+                onSubmit={handleCredentialsSubmit}
+                className="space-y-5 sm:space-y-6"
+                {...stepMotion}
+              >
               <div>
                 <label
                   htmlFor="email"
@@ -453,23 +531,22 @@ export function Login({ onLogin }: LoginProps) {
                 </span>
               </label>
 
-              {error && (
-                <div className="p-3 bg-[#FFF1F2] border border-[#FECACA] text-[#BE123C] rounded-xl text-xs sm:text-sm flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{error}</span>
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={!canSubmitCredentials}
-                className="w-full py-2.5 sm:py-3 bg-[#9B4D6B] text-white text-sm sm:text-base font-semibold rounded-xl hover:bg-[#7C3254] disabled:bg-[#9B4D6B]/45 disabled:cursor-not-allowed transition-colors shadow-sm"
+                className="w-full py-2.5 sm:py-3 bg-[#9B4D6B] text-white text-sm sm:text-base font-semibold rounded-xl hover:bg-[#7C3254] disabled:bg-[#9B4D6B]/45 disabled:cursor-not-allowed transition-all shadow-sm disabled:shadow-none"
               >
-                Continuar
+                {sendingCode ? 'Verificando acesso...' : 'Continuar'}
               </button>
-            </form>
-          ) : (
-            <form onSubmit={handleOtpSubmit} className="space-y-5 sm:space-y-6">
+
+              </motion.form>
+            ) : (
+              <motion.form
+                key="otp"
+                onSubmit={handleOtpSubmit}
+                className="space-y-5 sm:space-y-6"
+                {...stepMotion}
+              >
               <div className="rounded-2xl border border-[#E8D5C4] bg-[#FFFDFB] p-4">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#F9F1F5] text-[#9B4D6B] flex items-center justify-center shrink-0">
@@ -483,7 +560,7 @@ export function Login({ onLogin }: LoginProps) {
 
                     <p className="text-xs text-[#5C3A3A]/65 mt-1 leading-relaxed">
                       Digite o código recebido em <strong>{normalizedEmail}</strong>.
-                {otpCountdownSeconds > 0
+                      {otpCountdownSeconds > 0
                         ? ` Ele expira em ${formatCountdown(otpCountdownSeconds)}.`
                         : ' Se ele expirar, volte e solicite outro código.'}
                     </p>
@@ -537,13 +614,6 @@ export function Login({ onLogin }: LoginProps) {
                 </div>
               </div>
 
-              {error && (
-                <div className="p-3 bg-[#FFF1F2] border border-[#FECACA] text-[#BE123C] rounded-xl text-xs sm:text-sm flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{error}</span>
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={!canSubmitOtp}
@@ -573,19 +643,13 @@ export function Login({ onLogin }: LoginProps) {
                   Reenviar
                 </button>
               </div>
-            </form>
-          )}
-
-          <div className="mt-5 rounded-2xl border border-[#E8D5C4] bg-[#FFFDFB] p-3">
-            <p className="text-xs text-[#5C3A3A]/60 leading-relaxed">
-              Dica de segurança: use uma senha forte, não compartilhe o acesso administrativo
-              e mantenha o e-mail do admin protegido.
-            </p>
-          </div>
-        </div>
+              </motion.form>
+            )}
+          </AnimatePresence>
+        </motion.div>
 
         <p className="text-center text-white/35 text-xs sm:text-sm mt-5 sm:mt-6">
-          Acesso restrito a administradores autorizados.
+          Acesso protegido por senha e confirmação por e-mail.
         </p>
       </div>
     </div>

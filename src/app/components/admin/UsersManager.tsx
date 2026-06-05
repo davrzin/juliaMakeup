@@ -5,9 +5,13 @@ import { auth, panelUsers, type PanelUserInput, type PanelUserRecord } from '../
 import { EmptyState } from './EmptyState';
 import { ConfirmActionDialog } from '../ui/ConfirmActionDialog';
 import { AdminModalOverlay } from '../ui/AdminModalOverlay';
+import { SegmentedTabs } from '../ui/SegmentedTabs';
+import { LoadingButton } from '../ui/LoadingButton';
 
 const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
+
+type UserFilter = 'all' | 'active' | 'admins' | 'employees' | 'inactive';
 
 const normalizeText = (value: string) =>
   value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -29,6 +33,7 @@ export function UsersManager() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<UserFilter>('all');
   const [showForm, setShowForm] = useState(false);
   const [editingUser, setEditingUser] = useState<PanelUserRecord | null>(null);
   const [formData, setFormData] = useState<PanelUserInput>(createEmptyForm);
@@ -73,13 +78,19 @@ export function UsersManager() {
   const filteredUsers = useMemo(() => {
     const value = normalizeText(search.trim());
 
-    if (!value) return users;
-
     return users.filter((user) => {
       const searchable = normalizeText(`${user.name} ${user.email} ${user.phone ?? ''}`);
-      return searchable.includes(value);
+      const matchesSearch = value ? searchable.includes(value) : true;
+      const matchesFilter =
+        filter === 'all' ||
+        (filter === 'active' && user.active) ||
+        (filter === 'admins' && user.isAdmin && user.active) ||
+        (filter === 'employees' && user.isEmployee && user.active) ||
+        (filter === 'inactive' && !user.active);
+
+      return matchesSearch && matchesFilter;
     });
-  }, [users, search]);
+  }, [users, search, filter]);
 
   const summary = useMemo(() => {
     return {
@@ -89,6 +100,13 @@ export function UsersManager() {
       inactive: users.filter((user) => !user.active).length,
     };
   }, [users]);
+
+  const clearFilters = () => {
+    setSearch('');
+    setFilter('all');
+  };
+
+  const hasFilters = search.trim() || filter !== 'all';
 
   const openCreate = () => {
     setEditingUser(null);
@@ -228,10 +246,38 @@ export function UsersManager() {
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard title="Total" value={summary.total} />
-        <SummaryCard title="Administradores" value={summary.admins} />
-        <SummaryCard title="Funcionários" value={summary.employees} />
-        <SummaryCard title="Desligados" value={summary.inactive} />
+        <SummaryCard
+          title="Total"
+          value={summary.total}
+          icon={<UserCheck className="h-5 w-5" />}
+          tone="primary"
+          loading={loading}
+          onClick={() => setFilter('all')}
+        />
+        <SummaryCard
+          title="Administradores"
+          value={summary.admins}
+          icon={<ShieldCheck className="h-5 w-5" />}
+          tone="success"
+          loading={loading}
+          onClick={() => setFilter('admins')}
+        />
+        <SummaryCard
+          title="Funcionários"
+          value={summary.employees}
+          icon={<UserCheck className="h-5 w-5" />}
+          tone="warning"
+          loading={loading}
+          onClick={() => setFilter('employees')}
+        />
+        <SummaryCard
+          title="Desligados"
+          value={summary.inactive}
+          icon={<UserMinus className="h-5 w-5" />}
+          tone="danger"
+          loading={loading}
+          onClick={() => setFilter('inactive')}
+        />
       </div>
 
       {loadError && (
@@ -244,19 +290,56 @@ export function UsersManager() {
       )}
 
       <div className="mb-5 rounded-2xl border border-[#E8D5C4] bg-white p-4 shadow-sm">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9B4D6B]/55" />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por nome, e-mail ou telefone..."
-            className="w-full rounded-xl border border-[#E8D5C4] py-2.5 pl-10 pr-3 text-sm text-[#2D1A1A] placeholder:text-[#5C3A3A]/35 focus:outline-none focus:ring-2 focus:ring-[#9B4D6B]/30"
+        <div className="mb-4">
+          <SegmentedTabs
+            value={filter}
+            onChange={(value) => setFilter(value as UserFilter)}
+            options={[
+              { value: 'all', label: `Todos (${summary.total})` },
+              { value: 'active', label: `Ativos (${summary.total - summary.inactive})` },
+              { value: 'admins', label: `Admins (${summary.admins})` },
+              { value: 'employees', label: `Funcionários (${summary.employees})` },
+              { value: 'inactive', label: `Desligados (${summary.inactive})` },
+            ]}
           />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto]">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9B4D6B]/55" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por nome, e-mail ou telefone..."
+              className="w-full rounded-xl border border-[#E8D5C4] py-2.5 pl-10 pr-3 text-sm text-[#2D1A1A] placeholder:text-[#5C3A3A]/35 focus:outline-none focus:ring-2 focus:ring-[#9B4D6B]/30"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={clearFilters}
+            disabled={!hasFilters}
+            className="w-full rounded-xl border border-[#E8D5C4] px-4 py-2.5 text-sm font-semibold text-[#5C3A3A] transition hover:bg-[#F9F1F5] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
+          >
+            Limpar filtros
+          </button>
+        </div>
+
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-[#5C3A3A]/55">
+            Exibindo {filteredUsers.length} de {users.length} usuário(s).
+          </p>
+
+          {hasFilters && (
+            <p className="text-xs font-semibold text-[#9B4D6B]">
+              Filtros aplicados
+            </p>
+          )}
         </div>
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-[#E8D5C4] bg-white p-8 text-center text-[#5C3A3A]/70">Carregando usuários...</div>
+        <UsersSkeleton />
       ) : users.length === 0 ? (
         <EmptyState
           title="Nenhum usuário cadastrado."
@@ -265,10 +348,18 @@ export function UsersManager() {
           onAction={openCreate}
           icon={<UserCheck className="h-6 w-6" />}
         />
+      ) : filteredUsers.length === 0 ? (
+        <EmptyState
+          title="Nenhum usuário encontrado."
+          description="Tente limpar os filtros ou buscar por outro nome, e-mail ou telefone."
+          actionLabel="Limpar filtros"
+          onAction={clearFilters}
+          icon={<UserCheck className="h-6 w-6" />}
+        />
       ) : (
         <div className="space-y-3">
           {filteredUsers.map((user) => (
-            <div key={user.id} className="rounded-2xl border border-[#E8D5C4] bg-white p-4 shadow-sm sm:p-5">
+            <div key={user.id} className="rounded-2xl border border-[#E8D5C4] bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -339,11 +430,74 @@ export function UsersManager() {
   );
 }
 
-function SummaryCard({ title, value }: { title: string; value: number }) {
+function SummaryCard({
+  title,
+  value,
+  icon,
+  tone,
+  loading,
+  onClick,
+}: {
+  title: string;
+  value: number;
+  icon: ReactNode;
+  tone: 'primary' | 'success' | 'warning' | 'danger';
+  loading: boolean;
+  onClick: () => void;
+}) {
+  const toneClasses = {
+    primary: 'bg-[#F9F1F5] text-[#9B4D6B] border-[#E8D5C4]',
+    success: 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]',
+    warning: 'bg-[#FFF8E6] text-[#8A6517] border-[#EFD991]',
+    danger: 'bg-[#FFF1F2] text-[#BE123C] border-[#FECACA]',
+  }[tone];
+
   return (
-    <div className="rounded-2xl border border-[#E8D5C4] bg-white p-4 shadow-sm">
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#C9A84C]">{title}</p>
-      <p className="mt-2 text-3xl font-extrabold text-[#2D1A1A]">{value}</p>
+    <button
+      type="button"
+      onClick={onClick}
+      className="group rounded-2xl border border-[#E8D5C4] bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#C9A84C]">{title}</p>
+          {loading ? (
+            <div className="mt-3 h-8 w-16 animate-pulse rounded-lg bg-[#F3E7DD]" />
+          ) : (
+            <p className="mt-2 text-3xl font-extrabold text-[#2D1A1A]">{value}</p>
+          )}
+        </div>
+
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${toneClasses}`}>
+          {icon}
+        </span>
+      </div>
+    </button>
+  );
+}
+
+function UsersSkeleton() {
+  return (
+    <div className="space-y-3">
+      {Array.from({ length: 5 }).map((_, index) => (
+        <div key={index} className="rounded-2xl border border-[#E8D5C4] bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="h-5 w-52 animate-pulse rounded-full bg-[#F3E7DD]" />
+              <div className="h-4 w-72 max-w-full animate-pulse rounded-full bg-[#F7EFE8]" />
+              <div className="flex gap-2">
+                <div className="h-6 w-16 animate-pulse rounded-full bg-[#F7EFE8]" />
+                <div className="h-6 w-24 animate-pulse rounded-full bg-[#F7EFE8]" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:w-72">
+              <div className="h-10 animate-pulse rounded-xl bg-[#F7EFE8]" />
+              <div className="h-10 animate-pulse rounded-xl bg-[#F7EFE8]" />
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -369,8 +523,8 @@ function UserFormModal({ editingUser, formData, setFormData, saving, onClose, on
   return (
     <AdminModalOverlay onClose={onClose} zIndex="z-[85]">
       {({ requestClose }) => (
-        <div className="w-full max-w-3xl overflow-hidden rounded-[28px] border border-[#E8D5C4] bg-[#FFFDFC] shadow-2xl">
-          <div className="border-b border-[#E8D5C4] bg-white px-5 py-4 sm:px-7 sm:py-5">
+        <div className="flex h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[22px] border border-[#E8D5C4] bg-[#FFFDFC] shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[28px]">
+          <div className="shrink-0 border-b border-[#E8D5C4] bg-white px-4 py-3 sm:px-7 sm:py-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="mb-2 flex items-center gap-2">
@@ -398,8 +552,12 @@ function UserFormModal({ editingUser, formData, setFormData, saving, onClose, on
             </div>
           </div>
 
-          <form onSubmit={onSubmit} className="max-h-[calc(100vh-8rem)] overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
-            <div className="space-y-5">
+          <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div
+              className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 py-4 pb-24 sm:px-7 sm:py-6 sm:pb-6"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
+              <div className="space-y-4 sm:space-y-5">
               <section className="rounded-2xl border border-[#E8D5C4] bg-white p-4 sm:p-5">
                 <SectionTitle
                   title="Dados principais"
@@ -477,10 +635,11 @@ function UserFormModal({ editingUser, formData, setFormData, saving, onClose, on
                   nos serviços e nos agendamentos.
                 </div>
               </section>
+              </div>
             </div>
 
-            <div className="sticky bottom-0 mt-6 border-t border-[#E8D5C4] bg-[#FFFDFC] pt-4">
-              <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="shrink-0 border-t border-[#E8D5C4] bg-[#FFFDFC] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(45,26,26,0.06)] sm:px-7 sm:py-4">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
                 <button
                   type="button"
                   onClick={requestClose}
@@ -489,13 +648,14 @@ function UserFormModal({ editingUser, formData, setFormData, saving, onClose, on
                 >
                   Cancelar
                 </button>
-                <button
+                <LoadingButton
                   type="submit"
-                  disabled={saving}
-                  className="w-full rounded-xl bg-[#9B4D6B] py-3 text-sm font-semibold text-white transition hover:bg-[#7C3254] disabled:opacity-60 sm:flex-1 sm:text-base"
+                  loading={saving}
+                  loadingLabel="Salvando usuário..."
+                  className="w-full rounded-xl bg-[#9B4D6B] py-3 text-sm font-semibold text-white hover:bg-[#7C3254] sm:flex-1 sm:text-base"
                 >
-                  {saving ? 'Salvando...' : editingUser ? 'Salvar alterações' : 'Criar usuário'}
-                </button>
+                  {editingUser ? 'Salvar alterações' : 'Criar usuário'}
+                </LoadingButton>
               </div>
             </div>
           </form>

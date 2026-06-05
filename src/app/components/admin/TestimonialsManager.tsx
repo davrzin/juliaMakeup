@@ -10,9 +10,11 @@ import {
 } from 'react';
 import {
   Edit,
+  ExternalLink,
   Eye,
   EyeOff,
   MessageSquare,
+  ShieldCheck,
   Plus,
   Quote,
   RefreshCw,
@@ -30,6 +32,7 @@ import { EmptyState } from './EmptyState';
 import { toast } from 'sonner';
 import { content, type TestimonialInput, type TestimonialRecord } from '../../../utils/api';
 import { AdminModalOverlay } from '../ui/AdminModalOverlay';
+import { LoadingButton } from '../ui/LoadingButton';
 
 type TestimonialFilter = 'all' | 'active' | 'inactive' | 'five_stars' | 'pending';
 
@@ -228,8 +231,8 @@ export function TestimonialsManager() {
 
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('A foto ultrapassa 2 MB.');
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('A foto ultrapassa 10 MB.');
       event.target.value = '';
       return;
     }
@@ -339,13 +342,49 @@ export function TestimonialsManager() {
           )}
         </div>
 
-        <button
-          onClick={handleNewItem}
-          className="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 bg-[#9B4D6B] text-white text-sm sm:text-base font-semibold rounded-xl hover:bg-[#7C3254] transition-colors flex items-center justify-center gap-2 shadow-sm"
-        >
-          <Plus className="w-5 h-5" />
-          Novo Depoimento
-        </button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <a
+            href="/#depoimentos"
+            target="_blank"
+            rel="noreferrer"
+            className="w-full sm:w-auto px-4 sm:px-5 py-2.5 sm:py-3 border border-[#E8D5C4] bg-white text-[#5C3A3A] text-sm sm:text-base font-semibold rounded-xl hover:bg-[#F9F1F5] transition-colors flex items-center justify-center gap-2 shadow-sm"
+          >
+            <ExternalLink className="w-4 h-4" />
+            Ver no site
+          </a>
+
+          <button
+            onClick={handleNewItem}
+            className="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 bg-[#9B4D6B] text-white text-sm sm:text-base font-semibold rounded-xl hover:bg-[#7C3254] transition-colors flex items-center justify-center gap-2 shadow-sm"
+          >
+            <Plus className="w-5 h-5" />
+            Novo Depoimento
+          </button>
+        </div>
+      </div>
+
+      <div className="mb-6 grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <div className="rounded-2xl border border-[#E8D5C4] bg-white p-4 shadow-sm">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F9F1F5] text-[#9B4D6B]">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#2D1A1A]">Controle antes de publicar</p>
+              <p className="mt-1 text-xs leading-relaxed text-[#5C3A3A]/60">Depoimentos inativos ficam salvos no painel, mas não aparecem para as clientes no site.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E8D5C4] bg-white p-4 shadow-sm">
+          <p className="text-sm font-bold text-[#2D1A1A]">Use textos curtos</p>
+          <p className="mt-1 text-xs leading-relaxed text-[#5C3A3A]/60">Depoimentos menores ficam mais elegantes na página inicial e são mais fáceis de ler no celular.</p>
+        </div>
+
+        <div className="rounded-2xl border border-[#EFD991] bg-[#FFF8E6] p-4 shadow-sm">
+          <p className="text-sm font-bold text-[#8A6517]">Destaque visual</p>
+          <p className="mt-1 text-xs leading-relaxed text-[#8A6517]/80">Fotos reais passam mais confiança, mas o sistema também funciona bem usando apenas a inicial da cliente.</p>
+        </div>
       </div>
 
       {loadError && (
@@ -645,7 +684,7 @@ function TestimonialFormModal({
                     </span>
 
                     <span className="text-xs text-[#5C3A3A]/55">
-                      JPG, PNG ou WEBP até 2 MB
+                      JPG, PNG ou WEBP até 10 MB
                     </span>
 
                     <input
@@ -808,19 +847,21 @@ function TestimonialFormModal({
               Cancelar
             </button>
 
-            <button
+            <LoadingButton
               type="submit"
-              disabled={uploadingPhoto || savingItem}
+              loading={savingItem || uploadingPhoto}
+              loadingLabel={
+                uploadingPhoto
+                  ? 'Enviando foto...'
+                  : editingItem
+                    ? 'Salvando alterações...'
+                    : 'Criando depoimento...'
+              }
+              disabled={savingItem || uploadingPhoto}
               className="w-full sm:flex-1 py-2.5 sm:py-3 bg-[#9B4D6B] text-white rounded-xl hover:bg-[#7C3254] disabled:bg-[#9B4D6B]/45 disabled:cursor-not-allowed text-sm sm:text-base font-semibold"
             >
-              {uploadingPhoto
-                ? 'Enviando foto...'
-                : savingItem
-                  ? 'Salvando...'
-                  : editingItem
-                    ? 'Salvar Alterações'
-                    : 'Criar Depoimento'}
-            </button>
+              {editingItem ? 'Salvar Alterações' : 'Criar Depoimento'}
+            </LoadingButton>
           </div>
         </form>
       </div>
