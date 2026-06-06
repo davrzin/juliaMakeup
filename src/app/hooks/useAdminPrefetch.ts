@@ -48,19 +48,6 @@ const getTodayParts = () => {
   };
 };
 
-const preloadAdminChunks = () => {
-  void import('../components/admin/Dashboard').catch(() => undefined);
-  void import('../components/admin/BookingsManager').catch(() => undefined);
-  void import('../components/admin/ScheduleSettingsManager').catch(() => undefined);
-  void import('../components/admin/ClientsManager').catch(() => undefined);
-  void import('../components/admin/ServicesManager').catch(() => undefined);
-  void import('../components/admin/PortfolioManager').catch(() => undefined);
-  void import('../components/admin/TestimonialsManager').catch(() => undefined);
-  void import('../components/admin/SiteSettingsManager').catch(() => undefined);
-  void import('../components/admin/AdminSessionsManager').catch(() => undefined);
-  void import('../components/admin/UsersManager').catch(() => undefined);
-};
-
 const runQuietly = async (task: () => Promise<unknown>) => {
   try {
     await task();
@@ -129,10 +116,9 @@ export function useAdminPrefetch(enabled = true) {
     }
 
     const startPrefetch = () => {
-      preloadAdminChunks();
-
       tasks.forEach((task, index) => {
         const delay = 180 + index * 110;
+
         const timerId = window.setTimeout(() => {
           void runQuietly(task);
         }, delay);

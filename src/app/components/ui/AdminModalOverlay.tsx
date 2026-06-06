@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 
 const ADMIN_MODAL_ANIMATION_MS = 180;
@@ -172,9 +172,25 @@ function useFocusTrap(
       ? document.activeElement
       : null;
 
+    /*
+      O foco precisa ser aplicado apenas uma vez, quando o modal abre.
+      Antes, o primeiro elemento focável era selecionado automaticamente; como
+      normalmente esse primeiro elemento é o botão de fechar, qualquer re-render
+      do modal podia roubar o cursor de inputs/textareas.
+    */
     const focusTimer = window.setTimeout(() => {
-      const focusableElements = getFocusableElements(modalRef.current);
-      focusableElements[0]?.focus({ preventScroll: true });
+      const modalElement = modalRef.current;
+      const activeElement = document.activeElement;
+
+      if (!modalElement) return;
+
+      if (activeElement instanceof HTMLElement && modalElement.contains(activeElement)) {
+        return;
+      }
+
+      const preferredFocusElement = modalElement.querySelector<HTMLElement>('[data-modal-autofocus]');
+
+      (preferredFocusElement ?? modalElement).focus({ preventScroll: true });
     }, 0);
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -213,7 +229,14 @@ function useFocusTrap(
     return () => {
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
-      previouslyFocusedElement?.focus({ preventScroll: true });
+
+      if (
+        previouslyFocusedElement &&
+        document.contains(previouslyFocusedElement) &&
+        !modalRef.current?.contains(previouslyFocusedElement)
+      ) {
+        previouslyFocusedElement.focus({ preventScroll: true });
+      }
     };
   }, [modalRef, requestClose]);
 }
@@ -228,16 +251,29 @@ export function AdminModalOverlay({
   const [mounted, setMounted] = useState(false);
   const closeStartedRef = useRef(false);
   const modalRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const prefersReducedMotionRef = useRef(false);
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  const requestClose = () => {
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    prefersReducedMotionRef.current = prefersReducedMotion;
+  }, [prefersReducedMotion]);
+
+  const requestClose = useCallback(() => {
     if (closeStartedRef.current) return;
 
     closeStartedRef.current = true;
     setIsVisible(false);
 
-    window.setTimeout(onClose, prefersReducedMotion ? 0 : ADMIN_MODAL_ANIMATION_MS);
-  };
+    window.setTimeout(
+      () => onCloseRef.current(),
+      prefersReducedMotionRef.current ? 0 : ADMIN_MODAL_ANIMATION_MS,
+    );
+  }, []);
 
   useLockBodyScroll();
   useBlockBackgroundWheel(modalRef);
@@ -307,16 +343,29 @@ export function AdminSidePanelOverlay({
   const [mounted, setMounted] = useState(false);
   const closeStartedRef = useRef(false);
   const modalRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const prefersReducedMotionRef = useRef(false);
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  const requestClose = () => {
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    prefersReducedMotionRef.current = prefersReducedMotion;
+  }, [prefersReducedMotion]);
+
+  const requestClose = useCallback(() => {
     if (closeStartedRef.current) return;
 
     closeStartedRef.current = true;
     setIsVisible(false);
 
-    window.setTimeout(onClose, prefersReducedMotion ? 0 : ADMIN_MODAL_ANIMATION_MS);
-  };
+    window.setTimeout(
+      () => onCloseRef.current(),
+      prefersReducedMotionRef.current ? 0 : ADMIN_MODAL_ANIMATION_MS,
+    );
+  }, []);
 
   useLockBodyScroll();
   useBlockBackgroundWheel(modalRef);

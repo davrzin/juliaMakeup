@@ -6,8 +6,6 @@ import {
   type ChangeEvent,
   type Dispatch,
   type FormEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type SetStateAction,
 } from "react";
@@ -806,7 +804,7 @@ function PortfolioFormModal({
   return (
     <AdminModalOverlay onClose={onClose} zIndex="z-[80]">
       {({ requestClose }) => (
-        <div className="flex h-[94dvh] w-full max-w-[94rem] flex-col overflow-hidden rounded-t-[1.5rem] border border-[#E8D5C4] bg-[#FFFDFB] shadow-2xl sm:h-[88svh] sm:rounded-[1.75rem]">
+        <div className="flex h-[calc(100dvh-0.75rem)] w-full max-w-[min(94rem,calc(100vw-0.75rem))] flex-col overflow-hidden rounded-[1.35rem] border border-[#E8D5C4] bg-[#FFFDFB] shadow-2xl sm:h-[calc(100dvh-2rem)] sm:max-w-[min(94rem,calc(100vw-2rem))] sm:rounded-[1.75rem]">
           <div className="shrink-0 border-b border-[#E8D5C4] bg-white/95 px-4 py-3 sm:px-6">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -840,9 +838,9 @@ function PortfolioFormModal({
           </div>
 
           <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#FFF7FB] px-3 py-3 sm:px-6 sm:py-4 xl:overflow-hidden">
-              <div className="grid min-h-full grid-cols-1 gap-4 xl:h-full xl:min-h-0 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] xl:gap-5">
-                <section className="flex min-h-0 flex-col gap-3 xl:gap-4 xl:overflow-hidden">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#FFF7FB] px-3 py-3 sm:px-5 sm:py-4">
+              <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,0.95fr)_minmax(22rem,0.8fr)] 2xl:items-start 2xl:gap-5">
+                <section className="flex min-w-0 flex-col gap-3 xl:gap-4">
                   <div className="rounded-[1.6rem] border border-[#E8D5C4] bg-white p-4 shadow-sm">
                     <div className="mb-4 flex items-center gap-3">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#F9F1F5] text-[#9B4D6B]">
@@ -972,7 +970,7 @@ function PortfolioFormModal({
                     </label>
                   </div>
 
-                  <div className="min-h-0 flex-1 rounded-[1.6rem] border border-[#E8D5C4] bg-white p-4 shadow-sm">
+                  <div className="rounded-[1.6rem] border border-[#E8D5C4] bg-white p-4 shadow-sm">
                     <PortfolioImageLibrary
                       images={formData.images}
                       uploadingImages={uploadingImages}
@@ -984,7 +982,7 @@ function PortfolioFormModal({
                   </div>
                 </section>
 
-                <section className="flex min-h-0 flex-col rounded-[1.45rem] border border-[#E8D5C4] bg-white p-3 shadow-sm sm:rounded-[1.7rem] sm:p-4 xl:overflow-hidden">
+                <section className="flex min-w-0 flex-col rounded-[1.45rem] border border-[#E8D5C4] bg-white p-3 shadow-sm sm:rounded-[1.7rem] sm:p-4 2xl:sticky 2xl:top-0">
                   <div className="mb-3 flex items-start justify-between gap-4">
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-[#C9A84C]">
@@ -1003,8 +1001,8 @@ function PortfolioFormModal({
                     </span>
                   </div>
 
-                  <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-4">
-                    <div className="flex min-h-0 items-center justify-center rounded-[1.35rem] bg-[#FFF7FB] p-2 sm:rounded-[1.6rem] sm:p-3">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(14rem,18rem)] md:items-center lg:gap-4">
+                    <div className="flex items-center justify-center rounded-[1.35rem] bg-[#FFF7FB] p-2 sm:rounded-[1.6rem] sm:p-3">
                       <PortfolioSiteCardPreview
                         imageUrl={coverImage}
                         title={formData.title}
@@ -1014,7 +1012,7 @@ function PortfolioFormModal({
                       />
                     </div>
 
-                    <div className="flex min-h-0 flex-col justify-center rounded-[1.35rem] border border-[#E8D5C4] bg-[#FFFDFB] p-3 sm:rounded-[1.5rem] sm:p-4">
+                    <div className="flex flex-col justify-center rounded-[1.35rem] border border-[#E8D5C4] bg-[#FFFDFB] p-3 sm:rounded-[1.5rem] sm:p-4">
                       <div className="mb-4 flex items-center gap-2 text-[#9B4D6B]">
                         <SlidersHorizontal className="h-4 w-4" />
                         <span className="text-[11px] font-bold uppercase tracking-[0.18em]">
@@ -1104,7 +1102,7 @@ function PortfolioImageLibrary({
   onSetCoverImage,
 }: PortfolioImageLibraryProps) {
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-col">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#C9A84C]">
@@ -1138,7 +1136,7 @@ function PortfolioImageLibrary({
       </label>
 
       {images.length > 0 ? (
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+        <div className="max-h-72 space-y-3 overflow-y-auto pr-1 sm:max-h-80">
           {images.map((imageUrl, index) => (
             <div
               key={`${getPortfolioImageSrc(imageUrl)}-${index}`}
@@ -1197,7 +1195,7 @@ function PortfolioImageLibrary({
           ))}
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center rounded-2xl border border-[#E8D5C4] bg-[#F9F1F5] p-5 text-center">
+        <div className="flex min-h-36 flex-col items-center justify-center rounded-2xl border border-[#E8D5C4] bg-[#F9F1F5] p-5 text-center">
           <ImageIcon className="mb-2 h-8 w-8 text-[#9B4D6B]" />
           <p className="text-sm text-[#5C3A3A]/70">
             Nenhuma imagem adicionada ainda.
@@ -1220,127 +1218,43 @@ function MiniPositionControl({
   onChange,
 }: MiniPositionControlProps) {
   const sliderId = `portfolio-${normalizeText(label).replace(/[^a-z0-9]+/g, "-")}`;
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const draggingPointerRef = useRef<number | null>(null);
 
-  const updateFromClientX = (clientX: number) => {
-    const track = trackRef.current;
-    if (!track) return;
-
-    const rect = track.getBoundingClientRect();
-    if (rect.width <= 0) return;
-
-    const percentage = ((clientX - rect.left) / rect.width) * 100;
-    onChange(clampImagePosition(percentage));
-  };
-
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-
-    event.preventDefault();
+  const handleRangeChange = (event: ChangeEvent<HTMLInputElement>) => {
     event.stopPropagation();
-
-    draggingPointerRef.current = event.pointerId;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    updateFromClientX(event.clientX);
-  };
-
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (draggingPointerRef.current !== event.pointerId) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    updateFromClientX(event.clientX);
-  };
-
-  const finishPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (draggingPointerRef.current !== event.pointerId) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    try {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch {
-      // O navegador pode liberar a captura automaticamente.
-    }
-
-    draggingPointerRef.current = null;
-  };
-
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const step = event.shiftKey ? 10 : 1;
-
-    if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-      event.preventDefault();
-      onChange(clampImagePosition(value - step));
-    }
-
-    if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-      event.preventDefault();
-      onChange(clampImagePosition(value + step));
-    }
-
-    if (event.key === "Home") {
-      event.preventDefault();
-      onChange(0);
-    }
-
-    if (event.key === "End") {
-      event.preventDefault();
-      onChange(100);
-    }
+    onChange(clampImagePosition(Number(event.target.value)));
   };
 
   return (
-    <div className="select-none">
+    <div>
       <div className="mb-2 flex items-center justify-between gap-3">
         <label
-          id={`${sliderId}-label`}
+          htmlFor={sliderId}
           className="text-xs font-bold uppercase tracking-[0.13em] text-[#5C3A3A]/70"
         >
           {label}
         </label>
+
         <span className="rounded-full bg-[#F9F1F5] px-2.5 py-1 text-[10px] font-bold text-[#9B4D6B]">
           {value}%
         </span>
       </div>
 
-      <div
-        ref={trackRef}
-        role="slider"
-        aria-labelledby={`${sliderId}-label`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={value}
-        tabIndex={0}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={finishPointer}
-        onPointerCancel={finishPointer}
-        onLostPointerCapture={() => {
-          draggingPointerRef.current = null;
-        }}
-        onDragStart={(event) => event.preventDefault()}
-        onKeyDown={handleKeyDown}
-        className="relative flex h-10 w-full cursor-pointer select-none touch-none items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#9B4D6B]/25"
+      <input
+        id={sliderId}
+        type="range"
+        min={0}
+        max={100}
+        step={1}
+        value={value}
+        onChange={handleRangeChange}
+        onPointerDown={(event) => event.stopPropagation()}
+        onMouseDown={(event) => event.stopPropagation()}
+        onTouchStart={(event) => event.stopPropagation()}
+        className="h-9 w-full cursor-pointer appearance-none bg-transparent accent-[#9B4D6B] outline-none [--portfolio-range:#9B4D6B] [&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-[#9B4D6B] [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-4 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-[#9B4D6B] [&::-moz-range-thumb]:shadow-[0_6px_16px_rgba(155,77,107,0.28)] [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[#EEE1E7] [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[#EEE1E7] [&::-webkit-slider-thumb]:-mt-2.5 [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-4 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-[#9B4D6B] [&::-webkit-slider-thumb]:shadow-[0_6px_16px_rgba(155,77,107,0.28)]"
         style={{
-          WebkitUserSelect: "none",
-          userSelect: "none",
-          WebkitTouchCallout: "none",
-          touchAction: "none",
+          background: `linear-gradient(to right, #9B4D6B 0%, #9B4D6B ${value}%, transparent ${value}%, transparent 100%)`,
         }}
-      >
-        <div className="absolute left-0 right-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#EEE1E7] ring-1 ring-[#E8D5C4]" />
-        <div
-          className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[#9B4D6B]"
-          style={{ width: `${value}%` }}
-        />
-        <div
-          className="absolute top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#9B4D6B] shadow-[0_6px_16px_rgba(155,77,107,0.28)] ring-4 ring-white"
-          style={{ left: `${value}%` }}
-        />
-      </div>
+      />
     </div>
   );
 }

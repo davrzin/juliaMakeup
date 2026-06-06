@@ -35,6 +35,7 @@ type AdminLoginResponse = {
 
 const SAVED_ADMIN_EMAIL_KEY = 'adminLastEmail';
 const ADMIN_LOGIN_DRAFT_KEY = 'adminLoginDraft';
+const LOGIN_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 type LoginStep = 'credentials' | 'otp';
 
@@ -142,7 +143,7 @@ export function Login({ onLogin }: LoginProps) {
         initial: { opacity: 0, y: 10, filter: 'blur(3px)' },
         animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
         exit: { opacity: 0, y: -8, filter: 'blur(2px)' },
-        transition: { duration: 0.22, ease: 'easeOut' },
+        transition: { duration: 0.22, ease: LOGIN_EASE },
       };
 
   const headerMotion = reduceMotion
@@ -156,7 +157,7 @@ export function Login({ onLogin }: LoginProps) {
         initial: { opacity: 0, y: 6 },
         animate: { opacity: 1, y: 0 },
         exit: { opacity: 0, y: -6 },
-        transition: { duration: 0.18, ease: 'easeOut' },
+        transition: { duration: 0.18, ease: LOGIN_EASE },
       };
 
   useEffect(() => {
@@ -371,7 +372,7 @@ export function Login({ onLogin }: LoginProps) {
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -12, scale: 0.98 }}
             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }}
-            transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: LOGIN_EASE }}
             className="fixed right-4 top-4 z-50 max-w-[calc(100vw-2rem)] sm:max-w-sm rounded-2xl border border-[#FECACA] bg-[#FFF1F2] px-4 py-3 text-sm text-[#BE123C] shadow-2xl shadow-black/20 backdrop-blur-md"
             role="alert"
             aria-live="assertive"
@@ -428,7 +429,7 @@ export function Login({ onLogin }: LoginProps) {
 
         <motion.div
           layout
-          transition={{ layout: { duration: reduceMotion ? 0 : 0.24, ease: 'easeOut' } }}
+          transition={{ layout: { duration: reduceMotion ? 0 : 0.24, ease: LOGIN_EASE } }}
           className="bg-white rounded-3xl shadow-2xl p-5 sm:p-8 border border-[#E8D5C4] overflow-hidden"
         >
           <AnimatePresence mode="wait" initial={false}>
