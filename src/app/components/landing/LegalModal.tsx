@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { CalendarClock, Info, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { PublicModalOverlay } from '../ui/PublicModalOverlay';
 
 type LegalModalType = 'privacy' | 'terms';
 
@@ -8,111 +9,74 @@ interface LegalModalProps {
   onClose: () => void;
 }
 
-const CLOSE_ANIMATION_MS = 280;
-
 export function LegalModal({ type, onClose }: LegalModalProps) {
   const isPrivacy = type === 'privacy';
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const frameId = requestAnimationFrame(() => {
-      setIsVisible(true);
-    });
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        requestClose();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      cancelAnimationFrame(frameId);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const requestClose = () => {
-    if (!isVisible) return;
-
-    setIsVisible(false);
-
-    window.setTimeout(() => {
-      onClose();
-    }, CLOSE_ANIMATION_MS);
-  };
+  const titleId = `legal-modal-${type}-title`;
 
   return (
-    <div
-      className={`fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#1A0D12]/70 backdrop-blur-sm transition-opacity duration-[280ms] ease-out ${
-        isVisible ? 'opacity-100' : 'opacity-0'
-      }`}
-      onClick={requestClose}
-      onWheel={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-      }}
-      onTouchMove={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-      }}
+    <PublicModalOverlay
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1A0D12]/65 px-4 py-5 backdrop-blur-sm sm:px-6"
+      labelledBy={titleId}
+      onClose={onClose}
     >
-      <div
-        className={`w-full max-w-3xl max-h-[88svh] bg-white rounded-3xl shadow-2xl border border-[#E8D5C4] overflow-hidden flex flex-col transform-gpu transition-all duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isVisible
-            ? 'opacity-100 scale-100 translate-y-0'
-            : 'opacity-0 scale-[0.96] translate-y-4'
-        }`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="shrink-0 px-5 sm:px-7 py-5 border-b border-[#E8D5C4] flex items-start justify-between gap-4">
-          <div>
-            <p className="text-[10px] tracking-[0.28em] uppercase text-[#C9A84C] font-semibold mb-2">
-              JuMakeup
-            </p>
-
-            <h2 className="text-xl sm:text-2xl font-bold text-[#2D1A1A]">
-              {isPrivacy ? 'Política de Privacidade' : 'Termos de Agendamento'}
-            </h2>
-
-            <p className="text-sm text-[#5C3A3A]/65 mt-1">
-              {isPrivacy
-                ? 'Como seus dados são usados no processo de agendamento.'
-                : 'Informações importantes sobre confirmação, cancelamento e atraso.'}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={requestClose}
-            className="p-2 rounded-xl text-[#5C3A3A] hover:bg-[#F9F1F5] transition-colors"
-            aria-label="Fechar"
-          >
-            <X size={22} />
-          </button>
-        </div>
-
+      {({ isVisible, requestClose }) => (
         <div
-          className="flex-1 overflow-y-auto px-5 sm:px-7 py-6 overscroll-contain"
+          className={`flex max-h-[88svh] w-full max-w-3xl transform-gpu flex-col overflow-hidden rounded-3xl border border-white/55 bg-white shadow-[0_28px_90px_rgba(26,13,18,0.42)] transition-all duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isVisible
+              ? 'translate-y-0 scale-100 opacity-100'
+              : 'translate-y-4 scale-[0.96] opacity-0'
+          }`}
+          onClick={(event) => event.stopPropagation()}
           onWheel={(event) => event.stopPropagation()}
           onTouchMove={(event) => event.stopPropagation()}
         >
-          {isPrivacy ? <PrivacyContent /> : <TermsContent />}
-        </div>
+          <div className="shrink-0 border-b border-[#E8D5C4] bg-[#FFFDFC] px-5 py-5 sm:px-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#C9A84C]">
+                  JuMakeup
+                </p>
 
-        <div className="shrink-0 px-5 sm:px-7 py-4 border-t border-[#E8D5C4] bg-[#FFFDFB]">
-          <button
-            type="button"
-            onClick={requestClose}
-            className="w-full py-3 rounded-xl bg-[#9B4D6B] hover:bg-[#7C3254] text-white font-semibold transition-colors"
+                <h2 id={titleId} className="text-xl font-bold text-[#2D1A1A] sm:text-2xl">
+                  {isPrivacy ? 'Política de Privacidade' : 'Termos de Agendamento'}
+                </h2>
+
+                <p className="mt-1 text-sm text-[#5C3A3A]/65">
+                  {isPrivacy
+                    ? 'Como seus dados são usados no processo de agendamento.'
+                    : 'Informações importantes sobre confirmação, cancelamento e atraso.'}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={requestClose}
+                className="rounded-xl p-2 text-[#5C3A3A] transition-colors hover:bg-[#F9F1F5]"
+                aria-label="Fechar"
+              >
+                <X size={22} />
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-7"
           >
-            Entendi
-          </button>
+            {isPrivacy ? <PrivacyContent /> : <TermsContent />}
+          </div>
+
+          <div className="shrink-0 border-t border-[#E8D5C4] bg-[#FFFDFB] px-5 py-4 sm:px-7">
+            <button
+              type="button"
+              onClick={requestClose}
+              className="w-full rounded-xl bg-[#9B4D6B] py-3 font-semibold text-white transition-colors hover:bg-[#7C3254]"
+            >
+              Entendi
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </PublicModalOverlay>
   );
 }
 
