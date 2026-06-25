@@ -1452,6 +1452,63 @@ interface CancelBookingModalProps {
   onConfirm: () => void;
 }
 
+interface ClientAreaDialogOverlayProps {
+  children: ReactNode;
+  labelledBy: string;
+  onClose: () => void;
+  maxWidthClass?: string;
+}
+
+function ClientAreaDialogOverlay({
+  children,
+  labelledBy,
+  onClose,
+  maxWidthClass = 'max-w-md',
+}: ClientAreaDialogOverlayProps) {
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      onClose();
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="absolute inset-0 z-50 flex items-center justify-center bg-[#1A0D12]/42 px-4 py-5 backdrop-blur-[2px] animate-[jmDialogBackdrop_260ms_ease-out_both]"
+      onWheel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      onTouchMove={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        className={`flex max-h-[min(86svh,760px)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-white/55 bg-white shadow-[0_24px_70px_rgba(26,13,18,0.35)] animate-[jmDialogBubble_360ms_cubic-bezier(0.16,1,0.3,1)_both]`}
+        onClick={(event) => event.stopPropagation()}
+        onWheel={(event) => event.stopPropagation()}
+        onTouchMove={(event) => event.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function CancelBookingModal({
   booking,
   submitting,
@@ -1459,10 +1516,9 @@ function CancelBookingModal({
   onConfirm,
 }: CancelBookingModalProps) {
   return (
-    <div className="jm-dialog-backdrop absolute inset-0 z-50 bg-[#1A0D12]/35 backdrop-blur-[2px] flex items-center justify-center px-4">
-      <div className="jm-dialog-panel w-full max-w-md rounded-2xl bg-white border border-[#E8D5C4] shadow-2xl overflow-hidden">
+    <ClientAreaDialogOverlay labelledBy="cancel-booking-title" onClose={onClose}>
         <div className="px-5 py-4 border-b border-[#E8D5C4]">
-          <h3 className="text-lg font-bold text-[#2D1A1A]">
+          <h3 id="cancel-booking-title" className="text-lg font-bold text-[#2D1A1A]">
             Cancelar agendamento?
           </h3>
 
@@ -1506,8 +1562,7 @@ function CancelBookingModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ClientAreaDialogOverlay>
   );
 }
 
@@ -1533,11 +1588,10 @@ function ReviewModal({
   onSubmit,
 }: ReviewModalProps) {
   return (
-    <div className="jm-dialog-backdrop absolute inset-0 z-50 bg-[#1A0D12]/35 backdrop-blur-[2px] flex items-center justify-center px-4">
-      <div className="jm-dialog-panel w-full max-w-lg rounded-2xl bg-white border border-[#E8D5C4] shadow-2xl overflow-hidden">
+    <ClientAreaDialogOverlay labelledBy="review-booking-title" onClose={onClose} maxWidthClass="max-w-lg">
         <div className="px-5 py-4 border-b border-[#E8D5C4] flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-[#2D1A1A]">
+            <h3 id="review-booking-title" className="text-lg font-bold text-[#2D1A1A]">
               Avaliar atendimento
             </h3>
 
@@ -1623,8 +1677,7 @@ function ReviewModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ClientAreaDialogOverlay>
   );
 }
 
@@ -1648,11 +1701,10 @@ function PhoneChangeModal({
   onSubmit,
 }: PhoneChangeModalProps) {
   return (
-    <div className="jm-dialog-backdrop absolute inset-0 z-50 bg-[#1A0D12]/35 backdrop-blur-[2px] flex items-center justify-center px-4">
-      <div className="jm-dialog-panel w-full max-w-md rounded-2xl bg-white border border-[#E8D5C4] shadow-2xl overflow-hidden">
+    <ClientAreaDialogOverlay labelledBy="phone-change-title" onClose={onClose}>
         <div className="px-5 py-4 border-b border-[#E8D5C4] flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-[#2D1A1A]">
+            <h3 id="phone-change-title" className="text-lg font-bold text-[#2D1A1A]">
               Solicitar troca de telefone
             </h3>
 
@@ -1719,8 +1771,7 @@ function PhoneChangeModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ClientAreaDialogOverlay>
   );
 }
 
