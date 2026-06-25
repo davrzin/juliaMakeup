@@ -719,12 +719,12 @@ function ServiceFormModal({
   onSubmit,
 }: ServiceFormModalProps) {
   return (
-    <AdminModalOverlay onClose={onClose} zIndex="z-[85]">
+    <AdminModalOverlay onClose={onClose} zIndex="z-[85]" labelledBy="service-form-modal-title">
       {({ requestClose }) => (
         <div className="w-full max-w-2xl max-h-[90svh] bg-white rounded-2xl shadow-2xl border border-[#E8D5C4] overflow-hidden flex flex-col">
         <div className="shrink-0 px-5 sm:px-6 py-4 border-b border-[#E8D5C4] flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg sm:text-xl font-bold text-[#2D1A1A]">
+            <h3 id="service-form-modal-title" className="text-lg sm:text-xl font-bold text-[#2D1A1A]">
               {editingService ? 'Editar Serviço' : 'Novo Serviço'}
             </h3>
 

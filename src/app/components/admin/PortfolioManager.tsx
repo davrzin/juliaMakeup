@@ -802,7 +802,7 @@ function PortfolioFormModal({
     : DEFAULT_PORTFOLIO_IMAGE_POSITION;
 
   return (
-    <AdminModalOverlay onClose={onClose} zIndex="z-[80]">
+    <AdminModalOverlay onClose={onClose} zIndex="z-[80]" labelledBy="portfolio-form-modal-title">
       {({ requestClose }) => (
         <div className="flex h-[calc(100dvh-0.75rem)] w-full max-w-[min(94rem,calc(100vw-0.75rem))] flex-col overflow-hidden rounded-[1.35rem] border border-[#E8D5C4] bg-[#FFFDFB] shadow-2xl sm:h-[calc(100dvh-2rem)] sm:max-w-[min(94rem,calc(100vw-2rem))] sm:rounded-[1.75rem]">
           <div className="shrink-0 border-b border-[#E8D5C4] bg-white/95 px-4 py-3 sm:px-6">
@@ -815,7 +815,7 @@ function PortfolioFormModal({
                   </span>
                 </div>
 
-                <h3 className="text-xl font-bold leading-tight text-[#2D1A1A] sm:text-2xl">
+                <h3 id="portfolio-form-modal-title" className="text-xl font-bold leading-tight text-[#2D1A1A] sm:text-2xl">
                   {editingItem ? "Editar trabalho" : "Novo trabalho"}
                 </h3>
 

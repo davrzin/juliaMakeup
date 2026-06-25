@@ -226,13 +226,13 @@ export function CreateBookingModal({
   if (!open) return null;
 
   return (
-    <AdminModalOverlay onClose={onClose} zIndex="z-[80]">
+    <AdminModalOverlay onClose={onClose} zIndex="z-[80]" labelledBy="create-booking-modal-title">
       {({ requestClose }) => (
         <div className="flex h-[86svh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#E8D5C4] bg-white shadow-2xl">
           <div className="shrink-0 border-b border-[#E8D5C4] px-5 py-4 sm:px-7">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="text-xl font-bold text-[#2D1A1A] sm:text-2xl">Novo Agendamento</h3>
+                <h3 id="create-booking-modal-title" className="text-xl font-bold text-[#2D1A1A] sm:text-2xl">Novo Agendamento</h3>
                 <p className="mt-1 text-sm text-[#5C3A3A]/60">
                   {isAdminUser
                     ? 'Cliente → serviço → profissional → horário → confirmação.'
@@ -596,11 +596,11 @@ export function CompleteBookingModal({
   if (!booking) return null;
 
   return (
-    <AdminModalOverlay onClose={onClose} zIndex="z-[80]">
+    <AdminModalOverlay onClose={onClose} zIndex="z-[80]" labelledBy="complete-booking-modal-title">
       {({ requestClose }) => (
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 sm:p-6 border border-[#E8D5C4]">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold text-[#2D1A1A]">
+          <h3 id="complete-booking-modal-title" className="text-lg font-bold text-[#2D1A1A]">
             Concluir agendamento
           </h3>
 
@@ -699,11 +699,11 @@ export function ResolveBookingModal({
   if (!booking) return null;
 
   return (
-    <AdminModalOverlay onClose={onClose} zIndex="z-[80]">
+    <AdminModalOverlay onClose={onClose} zIndex="z-[80]" labelledBy="resolve-booking-modal-title">
       {({ requestClose }) => (
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 sm:p-6 border border-[#E8D5C4]">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold text-[#2D1A1A]">
+          <h3 id="resolve-booking-modal-title" className="text-lg font-bold text-[#2D1A1A]">
             Resolver agendamento
           </h3>
 
@@ -816,12 +816,12 @@ export function ScheduleBookingModal({
   if (!booking) return null;
 
   return (
-    <AdminModalOverlay onClose={onClose} zIndex="z-[80]">
+    <AdminModalOverlay onClose={onClose} zIndex="z-[80]" labelledBy="schedule-booking-modal-title">
       {({ requestClose }) => (
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 sm:p-6 border border-[#E8D5C4]">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-lg font-bold text-[#2D1A1A]">
+            <h3 id="schedule-booking-modal-title" className="text-lg font-bold text-[#2D1A1A]">
               Ajustar horário
             </h3>
 
@@ -1057,7 +1057,7 @@ export function BookingDetailsModal({
   const showAttendanceShortcut = isPending && booking.attendanceConfirmationStatus !== 'confirmed' && !isPastOrNow;
 
   return (
-    <AdminModalOverlay onClose={onClose} zIndex="z-[80]">
+    <AdminModalOverlay onClose={onClose} zIndex="z-[80]" labelledBy="booking-details-modal-title">
       {({ requestClose }) => (
       <div className="bg-white rounded-[1.75rem] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden border border-[#E8D5C4] flex flex-col">
         <div className="shrink-0 px-5 sm:px-6 py-4 border-b border-[#E8D5C4] bg-[#FFFDFB] flex items-start justify-between gap-4">
@@ -1065,7 +1065,7 @@ export function BookingDetailsModal({
             <p className="text-xs uppercase tracking-[0.2em] font-bold text-[#C9A84C]">
               Agendamento
             </p>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-[#2D1A1A] mt-1">
+            <h3 id="booking-details-modal-title" className="text-xl sm:text-2xl font-extrabold text-[#2D1A1A] mt-1">
               {booking.clientName}
             </h3>
             <p className="text-sm font-semibold text-[#5C3A3A]/70 mt-1">

@@ -521,7 +521,7 @@ interface UserFormModalProps {
 
 function UserFormModal({ editingUser, formData, setFormData, saving, onClose, onSubmit }: UserFormModalProps) {
   return (
-    <AdminModalOverlay onClose={onClose} zIndex="z-[85]">
+    <AdminModalOverlay onClose={onClose} zIndex="z-[85]" labelledBy="user-form-modal-title">
       {({ requestClose }) => (
         <div className="flex h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[22px] border border-[#E8D5C4] bg-[#FFFDFC] shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[28px]">
           <div className="shrink-0 border-b border-[#E8D5C4] bg-white px-4 py-3 sm:px-7 sm:py-5">
@@ -533,7 +533,7 @@ function UserFormModal({ editingUser, formData, setFormData, saving, onClose, on
                     {editingUser ? 'Editar acesso' : 'Novo acesso'}
                   </span>
                 </div>
-                <h3 className="text-xl font-bold text-[#2D1A1A] sm:text-2xl">
+                <h3 id="user-form-modal-title" className="text-xl font-bold text-[#2D1A1A] sm:text-2xl">
                   {editingUser ? 'Editar usuário do painel' : 'Criar usuário do painel'}
                 </h3>
                 <p className="mt-1 text-sm text-[#5C3A3A]/65">

@@ -646,12 +646,12 @@ function TestimonialFormModal({
   onRemovePhoto,
 }: TestimonialFormModalProps) {
   return (
-    <AdminModalOverlay onClose={onClose} zIndex="z-[80]">
+    <AdminModalOverlay onClose={onClose} zIndex="z-[80]" labelledBy="testimonial-form-modal-title">
       {({ requestClose }) => (
       <div className="w-full max-w-5xl max-h-[90svh] bg-white rounded-2xl shadow-2xl border border-[#E8D5C4] overflow-hidden flex flex-col">
         <div className="shrink-0 px-5 sm:px-6 py-4 border-b border-[#E8D5C4] flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg sm:text-xl font-bold text-[#2D1A1A]">
+            <h3 id="testimonial-form-modal-title" className="text-lg sm:text-xl font-bold text-[#2D1A1A]">
               {editingItem ? 'Editar Depoimento' : 'Novo Depoimento'}
             </h3>
 
