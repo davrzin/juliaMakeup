@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { content } from '../../../utils/api';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
@@ -40,11 +40,43 @@ const getPortfolioImageObjectPosition = (imageValue: string) => {
 export function Portfolio() {
   const [items, setItems] = useState<PortfolioItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedItem, setSelectedItem] = useState<PortfolioItem | null>(null);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const carouselRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     loadPortfolio();
   }, []);
+
+  useEffect(() => {
+    if (!selectedItem) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedItem(null);
+      }
+
+      if (event.key === 'ArrowLeft') {
+        setSelectedImageIndex((current) => (
+          current === 0 ? selectedItem.images.length - 1 : current - 1
+        ));
+      }
+
+      if (event.key === 'ArrowRight') {
+        setSelectedImageIndex((current) => (
+          current === selectedItem.images.length - 1 ? 0 : current + 1
+        ));
+      }
+    };
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedItem]);
 
   const loadPortfolio = async () => {
     try {
@@ -69,6 +101,32 @@ export function Portfolio() {
       left: direction === 'left' ? -scrollAmount : scrollAmount,
       behavior: 'smooth',
     });
+  };
+
+  const openGallery = (item: PortfolioItem) => {
+    setSelectedItem(item);
+    setSelectedImageIndex(0);
+  };
+
+  const closeGallery = () => {
+    setSelectedItem(null);
+    setSelectedImageIndex(0);
+  };
+
+  const showPreviousImage = () => {
+    if (!selectedItem) return;
+
+    setSelectedImageIndex((current) => (
+      current === 0 ? selectedItem.images.length - 1 : current - 1
+    ));
+  };
+
+  const showNextImage = () => {
+    if (!selectedItem) return;
+
+    setSelectedImageIndex((current) => (
+      current === selectedItem.images.length - 1 ? 0 : current + 1
+    ));
   };
 
   if (loading || items.length === 0) {
@@ -139,7 +197,16 @@ export function Portfolio() {
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.05, duration: 0.5 }}
-                className="snap-start min-w-[82vw] sm:min-w-[360px] lg:min-w-[360px] xl:min-w-[380px] group relative overflow-hidden rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-2xl hover:shadow-[#9B4D6B]/10 transition-all duration-500 cursor-pointer"
+                role="button"
+                tabIndex={0}
+                onClick={() => openGallery(item)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openGallery(item);
+                  }
+                }}
+                className="snap-start min-w-[82vw] sm:min-w-[360px] lg:min-w-[360px] xl:min-w-[380px] group relative overflow-hidden rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-2xl hover:shadow-[#9B4D6B]/10 transition-all duration-500 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#9B4D6B]/40 focus:ring-offset-2"
               >
                 <div className="aspect-[4/5] overflow-hidden bg-[#E8D5C4]">
                   {item.images?.[0] && (
@@ -175,6 +242,12 @@ export function Portfolio() {
                     ✦ Destaque
                   </div>
                 )}
+
+                {item.images.length > 1 && (
+                  <div className="absolute top-3 right-3 sm:top-4 sm:right-4 px-2.5 sm:px-3 py-1 bg-white/85 backdrop-blur-sm rounded-full text-[10px] sm:text-xs font-semibold text-[#2D1A1A] tracking-wide">
+                    {item.images.length} fotos
+                  </div>
+                )}
               </motion.div>
             ))}
           </div>
@@ -200,6 +273,119 @@ export function Portfolio() {
           </div>
         </div>
       </div>
+
+      {selectedItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A0D12]/92 px-4 py-5 sm:px-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Galeria de ${selectedItem.title}`}
+          onClick={closeGallery}
+        >
+          <div
+            className="relative flex h-full max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-[#FFFDFB] shadow-2xl sm:rounded-3xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[#E8D5C4] px-4 py-4 sm:px-6">
+              <div className="min-w-0">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  {selectedItem.featured && (
+                    <span className="rounded-full bg-[#9B4D6B] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white">
+                      Destaque
+                    </span>
+                  )}
+                  <span className="rounded-full bg-[#F9F1F5] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B4D6B]">
+                    {selectedItem.category}
+                  </span>
+                </div>
+
+                <h3 className="font-serif text-2xl font-normal text-[#2D1A1A] sm:text-3xl">
+                  {selectedItem.title}
+                </h3>
+
+                {selectedItem.description && (
+                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#5C3A3A]/70">
+                    {selectedItem.description}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={closeGallery}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F9F1F5] text-[#2D1A1A] transition-colors hover:bg-[#F0DEE7]"
+                aria-label="Fechar galeria"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] bg-[#1A0D12]">
+              <div className="relative flex min-h-0 items-center justify-center">
+                <ImageWithFallback
+                  src={getPortfolioImageSrc(selectedItem.images[selectedImageIndex])}
+                  alt={`${selectedItem.title} - foto ${selectedImageIndex + 1}`}
+                  className="max-h-full w-full object-contain"
+                  style={{
+                    objectPosition: getPortfolioImageObjectPosition(selectedItem.images[selectedImageIndex]),
+                  }}
+                />
+
+                {selectedItem.images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={showPreviousImage}
+                      className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#2D1A1A] shadow-lg transition-colors hover:bg-white sm:left-5 sm:h-12 sm:w-12"
+                      aria-label="Foto anterior"
+                    >
+                      <ChevronLeft size={24} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={showNextImage}
+                      className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#2D1A1A] shadow-lg transition-colors hover:bg-white sm:right-5 sm:h-12 sm:w-12"
+                      aria-label="Próxima foto"
+                    >
+                      <ChevronRight size={24} />
+                    </button>
+                  </>
+                )}
+
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-xs font-medium text-white">
+                  {selectedImageIndex + 1} / {selectedItem.images.length}
+                </div>
+              </div>
+
+              {selectedItem.images.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto border-t border-white/10 bg-[#13090D] p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:p-4">
+                  {selectedItem.images.map((image, imageIndex) => (
+                    <button
+                      type="button"
+                      key={`${getPortfolioImageSrc(image)}-${imageIndex}`}
+                      onClick={() => setSelectedImageIndex(imageIndex)}
+                      className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition sm:h-20 sm:w-20 ${
+                        imageIndex === selectedImageIndex
+                          ? 'border-[#C9A84C]'
+                          : 'border-transparent opacity-65 hover:opacity-100'
+                      }`}
+                      aria-label={`Ver foto ${imageIndex + 1}`}
+                    >
+                      <img
+                        src={getPortfolioImageSrc(image)}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        style={{ objectPosition: getPortfolioImageObjectPosition(image) }}
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

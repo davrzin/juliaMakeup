@@ -26,7 +26,7 @@ def list_portfolio(db: Session = Depends(get_db)):
     items = (
         db.query(PortfolioItem)
         .filter(PortfolioItem.active.is_(True))
-        .order_by(PortfolioItem.created_at.desc())
+        .order_by(PortfolioItem.featured.desc(), PortfolioItem.created_at.desc())
         .all()
     )
 
