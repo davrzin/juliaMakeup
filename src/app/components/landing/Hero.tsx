@@ -11,6 +11,8 @@ interface HeroProps {
 const DEFAULT_HERO_IMAGE_URL = 'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1920';
 const DEFAULT_HERO_POSITION_X = 60;
 const DEFAULT_HERO_POSITION_Y = 50;
+const HERO_IMAGE_CACHE_KEY = 'jumakeup.heroImageUrl';
+const HERO_POSITION_CACHE_KEY = 'jumakeup.heroImagePosition';
 
 // Larguras servidas para telas diferentes. O navegador escolhe a menor que
 // couber, economizando dados no celular (principal acesso do público).
@@ -29,12 +31,86 @@ const buildHeroSrcSet = (url: string): string | undefined => {
     .join(', ');
 };
 
+const getBootstrapHeroImageUrl = () => window.__JUMAKEUP_HERO_SETTINGS__?.heroImageUrl?.trim() || null;
+
+const getBootstrapHeroImagePosition = () => {
+  const settings = window.__JUMAKEUP_HERO_SETTINGS__;
+
+  if (!settings) {
+    return null;
+  }
+
+  return {
+    x: settings.heroImagePositionX ?? DEFAULT_HERO_POSITION_X,
+    y: settings.heroImagePositionY ?? DEFAULT_HERO_POSITION_Y,
+  };
+};
+
+const getCachedHeroImageUrl = () => {
+  try {
+    return window.localStorage.getItem(HERO_IMAGE_CACHE_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const getCachedHeroImagePosition = () => {
+  try {
+    const cachedPosition = window.localStorage.getItem(HERO_POSITION_CACHE_KEY);
+
+    if (!cachedPosition) {
+      return null;
+    }
+
+    const parsedPosition = JSON.parse(cachedPosition) as { x?: unknown; y?: unknown };
+
+    if (typeof parsedPosition.x !== 'number' || typeof parsedPosition.y !== 'number') {
+      return null;
+    }
+
+    return {
+      x: parsedPosition.x,
+      y: parsedPosition.y,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const setCachedHeroImageUrl = (url: string) => {
+  try {
+    window.localStorage.setItem(HERO_IMAGE_CACHE_KEY, url);
+  } catch {
+    // Cache is optional; the Hero must still render normally without it.
+  }
+};
+
+const removeCachedHeroImageUrl = () => {
+  try {
+    window.localStorage.removeItem(HERO_IMAGE_CACHE_KEY);
+  } catch {
+    // Cache is optional; the Hero must still render normally without it.
+  }
+};
+
+const setCachedHeroImagePosition = (position: { x: number; y: number }) => {
+  try {
+    window.localStorage.setItem(HERO_POSITION_CACHE_KEY, JSON.stringify(position));
+  } catch {
+    // Cache is optional; the Hero must still render normally without it.
+  }
+};
+
 export function Hero({ onBookNow }: HeroProps) {
-  const [heroImageUrl, setHeroImageUrl] = useState(DEFAULT_HERO_IMAGE_URL);
-  const [heroImagePosition, setHeroImagePosition] = useState({
-    x: DEFAULT_HERO_POSITION_X,
-    y: DEFAULT_HERO_POSITION_Y,
-  });
+  const [heroImageUrl, setHeroImageUrl] = useState<string | null>(() => (
+    getBootstrapHeroImageUrl() ?? getCachedHeroImageUrl()
+  ));
+  const [heroImagePosition, setHeroImagePosition] = useState(() => (
+    getBootstrapHeroImagePosition() ?? getCachedHeroImagePosition() ?? {
+      x: DEFAULT_HERO_POSITION_X,
+      y: DEFAULT_HERO_POSITION_Y,
+    }
+  ));
 
   useEffect(() => {
     let isActive = true;
@@ -48,12 +124,19 @@ export function Hero({ onBookNow }: HeroProps) {
 
         if (configuredImage) {
           setHeroImageUrl(configuredImage);
+          setCachedHeroImageUrl(configuredImage);
+        } else {
+          setHeroImageUrl(DEFAULT_HERO_IMAGE_URL);
+          removeCachedHeroImageUrl();
         }
 
-        setHeroImagePosition({
+        const configuredPosition = {
           x: settings.heroImagePositionX ?? DEFAULT_HERO_POSITION_X,
           y: settings.heroImagePositionY ?? DEFAULT_HERO_POSITION_Y,
-        });
+        };
+
+        setHeroImagePosition(configuredPosition);
+        setCachedHeroImagePosition(configuredPosition);
       } catch (error) {
         console.error('Erro ao carregar imagem principal do Hero:', error);
       }
@@ -66,23 +149,25 @@ export function Hero({ onBookNow }: HeroProps) {
     };
   }, []);
 
-  const heroSrcSet = buildHeroSrcSet(heroImageUrl);
+  const heroSrcSet = heroImageUrl ? buildHeroSrcSet(heroImageUrl) : undefined;
 
   return (
     <section className="relative min-h-[calc(100svh-4rem)] sm:min-h-[calc(100svh-4.5rem)] flex items-center justify-center overflow-hidden">
       {/* Background Image */}
-      <div className="absolute inset-0">
-        <ImageWithFallback
-          src={heroImageUrl}
-          srcSet={heroSrcSet}
-          sizes="100vw"
-          alt="Maquiagem profissional realizada pela JuMakeup em Campina Grande"
-          className="w-full h-full object-cover"
-          style={{ objectPosition: `${heroImagePosition.x}% ${heroImagePosition.y}%` }}
-          fetchPriority="high"
-          loading="eager"
-          decoding="async"
-        />
+      <div className="absolute inset-0 bg-[#1A0D12]">
+        {heroImageUrl && (
+          <ImageWithFallback
+            src={heroImageUrl}
+            srcSet={heroSrcSet}
+            sizes="100vw"
+            alt="Maquiagem profissional realizada pela JuMakeup em Campina Grande"
+            className="w-full h-full object-cover"
+            style={{ objectPosition: `${heroImagePosition.x}% ${heroImagePosition.y}%` }}
+            fetchPriority="high"
+            loading="eager"
+            decoding="async"
+          />
+        )}
 
         {/* Layered dark overlay */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#1A0D12]/90 via-[#1A0D12]/70 to-[#1A0D12]/30" />
