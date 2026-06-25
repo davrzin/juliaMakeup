@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { content } from '../../../utils/api';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
+import { PublicModalOverlay } from '../ui/PublicModalOverlay';
 
 interface PortfolioItem {
   id: string;
@@ -52,10 +53,6 @@ export function Portfolio() {
     if (!selectedItem) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSelectedItem(null);
-      }
-
       if (event.key === 'ArrowLeft') {
         setSelectedImageIndex((current) => (
           current === 0 ? selectedItem.images.length - 1 : current - 1
@@ -69,11 +66,9 @@ export function Portfolio() {
       }
     };
 
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [selectedItem]);
@@ -275,116 +270,127 @@ export function Portfolio() {
       </div>
 
       {selectedItem && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A0D12]/92 px-4 py-5 sm:px-6"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Galeria de ${selectedItem.title}`}
-          onClick={closeGallery}
+        <PublicModalOverlay
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A0D12]/65 px-4 py-5 backdrop-blur-sm sm:px-6"
+          label={`Galeria de ${selectedItem.title}`}
+          onClose={closeGallery}
         >
-          <div
-            className="relative flex h-full max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-[#FFFDFB] shadow-2xl sm:rounded-3xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-[#E8D5C4] px-4 py-4 sm:px-6">
-              <div className="min-w-0">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  {selectedItem.featured && (
-                    <span className="rounded-full bg-[#9B4D6B] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white">
-                      Destaque
+          {({ isVisible, requestClose }) => (
+            <div
+              className={`relative flex h-full max-h-[92vh] w-full max-w-[min(94rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#13090D] shadow-[0_30px_100px_rgba(10,4,7,0.72)] transform-gpu transition-all duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:max-h-[94vh] sm:rounded-3xl ${
+                isVisible
+                  ? 'translate-y-0 scale-100 opacity-100'
+                  : 'translate-y-4 scale-[0.97] opacity-0'
+              }`}
+              onClick={(event) => event.stopPropagation()}
+              onWheel={(event) => event.stopPropagation()}
+              onTouchMove={(event) => event.stopPropagation()}
+            >
+              <div className="relative flex items-start justify-between gap-4 border-b border-white/10 bg-[#13090D]/95 px-4 py-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.24)] sm:px-6 sm:py-4">
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C9A84C]/80 to-transparent" />
+                <div className="min-w-0">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                    {selectedItem.featured && (
+                      <span className="rounded-full border border-[#C9A84C]/25 bg-[#9B4D6B]/72 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white shadow-sm">
+                        Destaque
+                      </span>
+                    )}
+                    <span className="rounded-full border border-[#C9A84C]/35 bg-white/[0.055] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#EDD9A3]">
+                      {selectedItem.category}
                     </span>
+                  </div>
+
+                  <h3 className="font-serif text-xl font-normal leading-tight text-white sm:text-2xl">
+                    {selectedItem.title}
+                  </h3>
+
+                  {selectedItem.description && (
+                    <p className="mt-1 max-w-2xl text-xs leading-relaxed text-white/58 sm:text-sm">
+                      {selectedItem.description}
+                    </p>
                   )}
-                  <span className="rounded-full bg-[#F9F1F5] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B4D6B]">
-                    {selectedItem.category}
-                  </span>
                 </div>
 
-                <h3 className="font-serif text-2xl font-normal text-[#2D1A1A] sm:text-3xl">
-                  {selectedItem.title}
-                </h3>
-
-                {selectedItem.description && (
-                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#5C3A3A]/70">
-                    {selectedItem.description}
-                  </p>
-                )}
+                <button
+                  type="button"
+                  onClick={requestClose}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/12 bg-white/[0.075] text-white/82 shadow-sm backdrop-blur-md transition-all hover:border-[#C9A84C]/45 hover:bg-white/[0.12] hover:text-[#EDD9A3] sm:h-10 sm:w-10"
+                  aria-label="Fechar galeria"
+                >
+                  <X size={20} />
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={closeGallery}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F9F1F5] text-[#2D1A1A] transition-colors hover:bg-[#F0DEE7]"
-                aria-label="Fechar galeria"
-              >
-                <X size={20} />
-              </button>
-            </div>
+              <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] bg-[#13090D]">
+                <div className="relative flex min-h-0 h-full w-full items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_center,rgba(92,58,58,0.42),rgba(19,9,13,0.74)_48%,#0D0609_82%)]">
+                  <ImageWithFallback
+                    src={getPortfolioImageSrc(selectedItem.images[selectedImageIndex])}
+                    alt={`${selectedItem.title} - foto ${selectedImageIndex + 1}`}
+                    className="relative z-10 block h-full w-full object-contain"
+                    style={{
+                      objectPosition: '50% 50%',
+                    }}
+                  />
+                  <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-24 bg-gradient-to-b from-[#0D0609]/48 to-transparent sm:h-32" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-[#0D0609]/62 to-transparent sm:h-36" />
+                  <div className="pointer-events-none absolute inset-y-0 left-0 z-20 w-20 bg-gradient-to-r from-[#0D0609]/34 to-transparent sm:w-32" />
+                  <div className="pointer-events-none absolute inset-y-0 right-0 z-20 w-20 bg-gradient-to-l from-[#0D0609]/34 to-transparent sm:w-32" />
 
-            <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] bg-[#1A0D12]">
-              <div className="relative flex min-h-0 items-center justify-center">
-                <ImageWithFallback
-                  src={getPortfolioImageSrc(selectedItem.images[selectedImageIndex])}
-                  alt={`${selectedItem.title} - foto ${selectedImageIndex + 1}`}
-                  className="max-h-full w-full object-contain"
-                  style={{
-                    objectPosition: getPortfolioImageObjectPosition(selectedItem.images[selectedImageIndex]),
-                  }}
-                />
+                  {selectedItem.images.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={showPreviousImage}
+                        className="absolute left-3 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-[#C9A84C]/28 bg-[#13090D]/58 text-white shadow-[0_16px_42px_rgba(0,0,0,0.36)] backdrop-blur-xl transition-all hover:border-[#C9A84C]/75 hover:bg-[#2D1A1A]/80 hover:text-[#EDD9A3] sm:left-6 sm:h-14 sm:w-14"
+                        aria-label="Foto anterior"
+                      >
+                        <ChevronLeft size={26} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={showNextImage}
+                        className="absolute right-3 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-[#C9A84C]/28 bg-[#13090D]/58 text-white shadow-[0_16px_42px_rgba(0,0,0,0.36)] backdrop-blur-xl transition-all hover:border-[#C9A84C]/75 hover:bg-[#2D1A1A]/80 hover:text-[#EDD9A3] sm:right-6 sm:h-14 sm:w-14"
+                        aria-label="Próxima foto"
+                      >
+                        <ChevronRight size={26} />
+                      </button>
+                    </>
+                  )}
+
+                  <div className="absolute bottom-4 right-4 z-30 rounded-full border border-white/12 bg-[#13090D]/68 px-3 py-1.5 text-[10px] font-semibold tracking-[0.16em] text-white/78 shadow-[0_12px_30px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:bottom-5 sm:right-6">
+                    {selectedImageIndex + 1} / {selectedItem.images.length}
+                  </div>
+                </div>
 
                 {selectedItem.images.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={showPreviousImage}
-                      className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#2D1A1A] shadow-lg transition-colors hover:bg-white sm:left-5 sm:h-12 sm:w-12"
-                      aria-label="Foto anterior"
-                    >
-                      <ChevronLeft size={24} />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={showNextImage}
-                      className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#2D1A1A] shadow-lg transition-colors hover:bg-white sm:right-5 sm:h-12 sm:w-12"
-                      aria-label="Próxima foto"
-                    >
-                      <ChevronRight size={24} />
-                    </button>
-                  </>
+                  <div className="flex gap-3 overflow-x-auto bg-[linear-gradient(180deg,#0D0609,#13090D)] px-3 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),inset_0_18px_34px_rgba(0,0,0,0.22)] [scrollbar-width:none] sm:px-5 sm:py-4 [&::-webkit-scrollbar]:hidden">
+                    {selectedItem.images.map((image, imageIndex) => (
+                      <button
+                        type="button"
+                        key={`${getPortfolioImageSrc(image)}-${imageIndex}`}
+                        onClick={() => setSelectedImageIndex(imageIndex)}
+                        className={`h-16 w-12 shrink-0 overflow-hidden rounded-xl border transition-all duration-200 sm:h-20 sm:w-16 ${
+                          imageIndex === selectedImageIndex
+                            ? 'border-[#C9A84C] opacity-100 ring-2 ring-[#C9A84C]/45 ring-offset-2 ring-offset-[#13090D] shadow-[0_12px_28px_rgba(201,168,76,0.18)]'
+                            : 'border-white/10 opacity-52 hover:border-[#C9A84C]/50 hover:opacity-95'
+                        }`}
+                        aria-label={`Ver foto ${imageIndex + 1}`}
+                      >
+                        <img
+                          src={getPortfolioImageSrc(image)}
+                          alt=""
+                          className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                          style={{ objectPosition: getPortfolioImageObjectPosition(image) }}
+                        />
+                      </button>
+                    ))}
+                  </div>
                 )}
-
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-xs font-medium text-white">
-                  {selectedImageIndex + 1} / {selectedItem.images.length}
-                </div>
               </div>
-
-              {selectedItem.images.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto border-t border-white/10 bg-[#13090D] p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:p-4">
-                  {selectedItem.images.map((image, imageIndex) => (
-                    <button
-                      type="button"
-                      key={`${getPortfolioImageSrc(image)}-${imageIndex}`}
-                      onClick={() => setSelectedImageIndex(imageIndex)}
-                      className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition sm:h-20 sm:w-20 ${
-                        imageIndex === selectedImageIndex
-                          ? 'border-[#C9A84C]'
-                          : 'border-transparent opacity-65 hover:opacity-100'
-                      }`}
-                      aria-label={`Ver foto ${imageIndex + 1}`}
-                    >
-                      <img
-                        src={getPortfolioImageSrc(image)}
-                        alt=""
-                        className="h-full w-full object-cover"
-                        style={{ objectPosition: getPortfolioImageObjectPosition(image) }}
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
-          </div>
-        </div>
+          )}
+        </PublicModalOverlay>
       )}
     </section>
   );
